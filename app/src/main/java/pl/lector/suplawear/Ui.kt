@@ -171,13 +171,12 @@ private fun ChannelScreen(supla: Supla, id: Int) {
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(c.name, Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = if (readonly) 2 else 1, overflow = TextOverflow.Ellipsis)
-                val s = if (c.online) c.state else "Offline"
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(Icons.getOrElse(c.icon) { R.drawable.ic_ch_18 }), null, Modifier.size(if (readonly) 38.dp else if (c.slider) 24.dp else 30.dp), tint = if (status.link == Link.OK) c.tint() else Grey)
+                    Icon(painterResource(Icons.getOrElse(c.icon) { R.drawable.ic_ch_18 }), null, Modifier.size(if (readonly) 38.dp else 30.dp), tint = if (status.link == Link.OK) c.tint() else Grey)
                     if (c.kind == Kind.HVAC && c.temp10 != null) Text(tempText(c.temp10) + " °C", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    if (c.slider && s.isNotEmpty()) Text(s, color = c.tint(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)      // w jednym wierszu, zeby zmiescic − i +
                 }
-                if (!c.slider && s.isNotEmpty()) Text(s, color = c.tint(), fontSize = if (readonly) 24.sp else 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                val s = if (c.online) c.state else "Offline"
+                if (s.isNotEmpty()) Text(s, color = c.tint(), fontSize = if (readonly) 24.sp else 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (status.link != Link.OK) Text(if (status.link == Link.CONNECTING) "Łączenie..." else "Brak połączenia", color = Orange, fontSize = 13.sp)
             }
         }
@@ -243,12 +242,6 @@ private fun Choice(enabled: Boolean, options: List<Triple<String, Boolean, () ->
     }
 }
 
-/** Okragly przycisk − lub + przy wartosci */
-@Composable
-private fun StepButton(sign: String, description: String, enabled: Boolean, size: Int, onClick: () -> Unit) = Button(
-    onClick = onClick, enabled = enabled, modifier = Modifier.size(size.dp), colors = ButtonDefaults.secondaryButtonColors(backgroundColor = Card),
-) { Text(sign, fontSize = 24.sp, modifier = Modifier.semantics { contentDescription = description }) }
-
 /** Sciemniacz i roleta. Wartosc wysylana dopiero chwile po ostatniej zmianie. */
 @Composable
 private fun Level(c: Channel, enabled: Boolean, send: (Int) -> Unit) {
@@ -256,16 +249,14 @@ private fun Level(c: Channel, enabled: Boolean, send: (Int) -> Unit) {
     val act by rememberUpdatedState(send)
     LaunchedEffect(want) { val w = want ?: return@LaunchedEffect; delay(800); act(w); delay(20000); want = null }
     LaunchedEffect(c.level) { if (c.level == want) want = null }
-    val unknown = want == null && c.level < 0
     val v = want ?: c.level.coerceAtLeast(0)
-    // Wymiary dobrane tak, zeby przyciski miescily sie w dolnej czesci okraglego ekranu 192 dp
-    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
-        StepButton("−", "Mniej", enabled && (unknown || v > 0), 44) { want = stepLevel(v, false) }
-        Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (c.kind == Kind.SHUTTER) "zamknięcie" else "jasność", color = Grey, fontSize = 11.sp, maxLines = 1)
-            Text(if (unknown) "?" else "$v%", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = if (want != null) StateColors[5] else Color.White)
-        }
-        StepButton("+", "Więcej", enabled && (unknown || v < 100), 44) { want = stepLevel(v, true) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text((if (c.kind == Kind.SHUTTER) "Zamknięcie: " else "Jasność: ") + if (want == null && c.level < 0) "nieznane" else "$v%", fontSize = 13.sp, color = if (want != null) StateColors[5] else Grey)
+        InlineSlider(
+            value = (v + 5) / 10 * 10, onValueChange = { want = it }, valueProgression = 0..100 step 10, enabled = enabled, segmented = false,
+            decreaseIcon = { Icon(InlineSliderDefaults.Decrease, "Mniej") }, increaseIcon = { Icon(InlineSliderDefaults.Increase, "Więcej") },
+            colors = InlineSliderDefaults.colors(selectedBarColor = Green, backgroundColor = Card),
+        )
     }
 }
 
@@ -277,7 +268,10 @@ private fun Setpoint(c: Channel, enabled: Boolean, send: (Int) -> Unit) {
     LaunchedEffect(want) { val w = want ?: return@LaunchedEffect; delay(900); act(w); delay(15000); want = null }
     LaunchedEffect(now) { if (now == want) want = null }
     val v = want ?: now
-    @Composable fun Step(t: String, d: String, by: Int) = StepButton(t, d, enabled, 48) { want = (Math.floorDiv(v + by + if (by < 0) 4 else 0, 5) * 5).coerceIn(-500, 1000) }
+    @Composable fun Step(t: String, d: String, by: Int) = Button(
+        onClick = { want = (Math.floorDiv(v + by + if (by < 0) 4 else 0, 5) * 5).coerceIn(-500, 1000) }, enabled = enabled, modifier = Modifier.size(48.dp),
+        colors = ButtonDefaults.secondaryButtonColors(backgroundColor = Card),
+    ) { Text(t, fontSize = 24.sp, modifier = Modifier.semantics { contentDescription = d }) }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Step("−", "Zmniejsz temperaturę", -5)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

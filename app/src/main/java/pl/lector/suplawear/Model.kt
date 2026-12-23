@@ -79,6 +79,3 @@ fun <T> List<T>.moved(from: Int, by: Int): List<T> {
 /** "https://svr1.supla.org/" -> "svr1.supla.org" */
 fun cleanServer(s: String) = s.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':').replace(" ", "")
 fun cleanEmail(s: String) = s.replace(" ", "").trim()
-
-/** Nastepna pelna dziesiatka w gore lub w dol, 0-100 */
-fun stepLevel(v: Int, up: Boolean) = (if (up) v / 10 * 10 + 10 else (v + 9) / 10 * 10 - 10).coerceIn(0, 100)

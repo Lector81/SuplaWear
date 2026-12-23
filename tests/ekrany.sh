@@ -22,9 +22,7 @@ shot 04_brama channel/1
 shot 05_brama_przytrzymana channel/1 "input swipe 190 270 190 270 1300"
 shot 06_swiatlo channel/4
 shot 07_roleta channel/6
-shot 06b_swiatlo_plus channel/4 "input tap 300 290"
 shot 08_termostat channel/7
-shot 08b_termostat_nizej channel/7 "input swipe 192 300 192 120 400"
 shot 09_termometr channel/9
 shot 10_ustawienia settings
 shot 11_polaczenie connection
