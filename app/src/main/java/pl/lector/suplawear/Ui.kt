@@ -1,9 +1,15 @@
 package pl.lector.suplawear
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.RemoteInput
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.text.InputType
 import android.view.HapticFeedbackConstants
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -23,6 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -288,8 +295,9 @@ private fun SettingsScreen(supla: Supla, nav: NavHostController) {
 }
 
 @Composable
-private fun rememberTextInput(label: String, onText: (String) -> Unit): () -> Unit {
+private fun rememberTextInput(label: String, current: String, onText: (String) -> Unit): () -> Unit {
     val done by rememberUpdatedState(onText)
+    val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) r.data?.let { RemoteInput.getResultsFromIntent(it)?.getCharSequence("t") }?.let { done(it.toString()) }
     }
@@ -297,8 +305,23 @@ private fun rememberTextInput(label: String, onText: (String) -> Unit): () -> Un
         val i = RemoteInputIntentHelper.createActionRemoteInputIntent()
         val input = RemoteInput.Builder("t").setLabel(label).wearableExtender { setEmojisAllowed(false); setInputActionType(EditorInfo.IME_ACTION_DONE) }.build()
         RemoteInputIntentHelper.putRemoteInputsExtra(i, listOf(input))
-        launcher.launch(i)
+        try { launcher.launch(i) } catch (_: ActivityNotFoundException) { textDialog(ctx, label, current) { done(it) } }
     }
+}
+
+/** Urzadzenie bez klawiatury Wear OS, np. telefon: zwykle okno z polem tekstowym */
+private fun textDialog(ctx: Context, label: String, current: String, done: (String) -> Unit) {
+    val field = EditText(ctx).apply {
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        setSingleLine()
+        setText(current)
+        setSelection(text.length)
+    }
+    val dialog = AlertDialog.Builder(ctx).setTitle(label).setView(field)
+        .setPositiveButton("OK") { _, _ -> done(field.text.toString()) }.setNegativeButton("Anuluj", null).create()
+    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+    dialog.show()
+    field.requestFocus()
 }
 
 @Composable
@@ -308,8 +331,8 @@ private fun ConnectionScreen(supla: Supla) {
     var email by remember { mutableStateOf(store.email) }
     var server by remember { mutableStateOf(store.server) }
     var asking by remember { mutableStateOf(false) }
-    val typeEmail = rememberTextInput("Adres e-mail konta SUPLA") { email = cleanEmail(it); store.email = email; store.foundServer = ""; supla.restart() }
-    val typeServer = rememberTextInput("Serwer, np. svr1.supla.org") { server = cleanServer(it); store.server = server; store.foundServer = ""; supla.restart() }
+    val typeEmail = rememberTextInput("Adres e-mail konta SUPLA", email) { email = cleanEmail(it); store.email = email; store.foundServer = ""; supla.restart() }
+    val typeServer = rememberTextInput("Serwer, np. svr1.supla.org", server) { server = cleanServer(it); store.server = server; store.foundServer = ""; supla.restart() }
     val host = server.ifEmpty { store.foundServer.substringAfter(' ') }
     Page {
         item { Title("Połączenie") }

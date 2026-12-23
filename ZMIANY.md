@@ -2,6 +2,10 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.1.1
+
+- Poprawka: na urządzeniach bez klawiatury Wear OS, np. na telefonie, wpisywanie e-maila lub serwera zamykało aplikację. Teraz otwiera się zwykłe okno do wpisywania.
+
 ## 0.1.0
 
 Pierwsza wersja: klient SUPLA na zegarki z Wear OS 3 lub nowszym.
