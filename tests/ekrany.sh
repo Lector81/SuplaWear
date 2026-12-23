@@ -38,9 +38,9 @@ adb shell am force-stop pl.lector.suplawear
 adb shell am start -W -n pl.lector.suplawear/.MainActivity --es email ja@example.com --es server 10.0.2.2
 sleep 8; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
 adb shell input tap 190 300; sleep 3; adb exec-out screencap -p > ekrany/21_polaczony_kanal.png
-adb shell input swipe 190 250 190 250 1500; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
+adb shell input tap 100 232; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
 adb shell input keyevent KEYCODE_HOME; sleep 3
 kill $S
 cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
-! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^polaczenie" ekrany/serwer.txt
+! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt

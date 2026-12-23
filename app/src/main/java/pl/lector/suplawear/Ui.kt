@@ -163,7 +163,7 @@ private fun ChannelScreen(supla: Supla, id: Int) {
         if (c == null) { item { Note("Tego kanału nie ma już na liście.") }; return@Page }
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(c.name, Modifier.padding(horizontal = 28.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = if (readonly) 2 else 1, overflow = TextOverflow.Ellipsis)
+                Text(c.name, Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = if (readonly) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(painterResource(Icons.getOrElse(c.icon) { R.drawable.ic_ch_18 }), null, Modifier.size(if (readonly) 38.dp else 30.dp), tint = if (status.link == Link.OK) c.tint() else Grey)
                     if (c.kind == Kind.HVAC && c.temp10 != null) Text(tempText(c.temp10) + " °C", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
