@@ -43,6 +43,6 @@ dependencies {
     implementation("androidx.wear.compose:compose-navigation:$wear")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.wear:wear-input:1.1.0")
+    implementation("androidx.wear:wear-input:1.2.0-alpha02")
     testImplementation("junit:junit:4.13.2")
 }
