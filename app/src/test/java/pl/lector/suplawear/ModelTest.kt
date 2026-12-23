@@ -33,4 +33,8 @@ class ModelTest {
         assertEquals("svr1.supla.org", cleanServer(" https://SVR1.supla.org:2016/x "))
         assertEquals("ja@dom.pl", cleanEmail("ja@ dom.pl "))
     }
+
+    @Test fun krokJasnosciIRolety() {
+        assertEquals(listOf(70, 50, 50, 40, 100, 0), listOf(stepLevel(60, true), stepLevel(60, false), stepLevel(45, true), stepLevel(45, false), stepLevel(100, true), stepLevel(0, false)))
+    }
 }
