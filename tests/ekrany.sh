@@ -34,9 +34,16 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -da
 tests/uruchom.sh /tmp/serwer >/dev/null
 socat OPENSSL-LISTEN:2016,reuseaddr,fork,cert=/tmp/c.pem,key=/tmp/k.pem,verify=0 EXEC:"/tmp/serwer serwer" 2>ekrany/serwer.txt &
 S=$!
+# Emulator potrafi na chwile zgubic siec: poczekaj na nia i zapisz jej stan
+siec() { adb shell 'ping -c 1 -W 1 10.0.2.2 >/dev/null 2>&1 && echo jest || echo brak' | tr -d '\r'; }
+i=0; while [ "$(siec)" != jest ] && [ $i -lt 30 ]; do i=$((i+1)); sleep 2; done
+{ echo "siec przed polaczeniem: $(siec), prob oczekiwania: $i"; adb shell ip route; } > ekrany/siec.txt
 adb shell am force-stop pl.lector.suplawear
 adb shell am start -W -n pl.lector.suplawear/.MainActivity --es email ja@example.com --es server 10.0.2.2
-sleep 8; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
+# Aplikacja sama ponawia polaczenie, wiec czekamy na nie najwyzej 45 s
+i=0; while ! grep -q "^polaczenie" ekrany/serwer.txt && [ $i -lt 45 ]; do i=$((i+1)); sleep 1; done
+{ echo "czekanie na polaczenie: $i s"; echo "siec po: $(siec)"; } >> ekrany/siec.txt; cat ekrany/siec.txt
+sleep 6; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
 adb shell input tap 190 300; sleep 3; adb exec-out screencap -p > ekrany/21_polaczony_kanal.png
 adb shell input tap 100 232; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
 adb shell input keyevent KEYCODE_HOME; sleep 3

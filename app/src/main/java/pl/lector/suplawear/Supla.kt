@@ -3,6 +3,7 @@ package pl.lector.suplawear
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +70,7 @@ class Supla(private val store: Store) {
                 if (store.email.isEmpty()) { set(Link.NO_CONFIG); break }
                 set(Link.CONNECTING)
                 val t0 = SystemClock.elapsedRealtime()
-                val (text, pause) = try { session() } catch (e: Exception) { describe(e) to 0L }
+                val (text, pause) = try { session() } catch (e: Exception) { Log.w("suplawear", "Polaczenie: $e"); describe(e) to 0L }
                 runCatching { socket?.close() }
                 socket = null
                 core.value.end()
