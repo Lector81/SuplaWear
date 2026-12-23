@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.items
@@ -83,9 +84,12 @@ fun App(supla: Supla, demo: String?) {
 }
 
 @Composable
-private fun Page(state: ScalingLazyListState = rememberScalingLazyListState(), content: ScalingLazyListScope.() -> Unit) {
+private fun Page(state: ScalingLazyListState = rememberScalingLazyListState(), top: Boolean = false, content: ScalingLazyListScope.() -> Unit) {
     Scaffold(timeText = { TimeText() }, positionIndicator = { PositionIndicator(state) }, vignette = { Vignette(VignettePosition.TopAndBottom) }) {
-        ScalingLazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 36.dp), content = content)
+        // top: tresc od gory i bez pomniejszania przy krawedziach, zeby sterowanie kanalu miescilo sie na jednym ekranie
+        if (top) ScalingLazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 24.dp, bottom = 44.dp), autoCentering = null,
+            scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 1f, edgeAlpha = 1f), content = content)
+        else ScalingLazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 36.dp), content = content)
     }
 }
 
@@ -154,17 +158,18 @@ private fun ChannelScreen(supla: Supla, id: Int) {
     val status by supla.status.collectAsStateWithLifecycle()
     val c = data.channels.firstOrNull { it.id == id }
     val can = c != null && c.online && status.link == Link.OK
-    Page(rememberScalingLazyListState(initialCenterItemIndex = if (c?.kind == Kind.READONLY) 0 else 1)) {
+    val readonly = c == null || c.kind == Kind.READONLY
+    Page(rememberScalingLazyListState(initialCenterItemIndex = 0), top = !readonly) {
         if (c == null) { item { Note("Tego kanału nie ma już na liście.") }; return@Page }
-        item { Title(c.name) }
         item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(c.name, Modifier.padding(horizontal = 28.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = if (readonly) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(Icons.getOrElse(c.icon) { R.drawable.ic_ch_18 }), null, Modifier.size(38.dp), tint = if (status.link == Link.OK) c.tint() else Grey)
-                    if (c.kind == Kind.HVAC && c.temp10 != null) Text(tempText(c.temp10) + " °C", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(painterResource(Icons.getOrElse(c.icon) { R.drawable.ic_ch_18 }), null, Modifier.size(if (readonly) 38.dp else 30.dp), tint = if (status.link == Link.OK) c.tint() else Grey)
+                    if (c.kind == Kind.HVAC && c.temp10 != null) Text(tempText(c.temp10) + " °C", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }
                 val s = if (c.online) c.state else "Offline"
-                if (s.isNotEmpty()) Text(s, color = c.tint(), fontSize = if (c.kind == Kind.READONLY) 24.sp else 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                if (s.isNotEmpty()) Text(s, color = c.tint(), fontSize = if (readonly) 24.sp else 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (status.link != Link.OK) Text(if (status.link == Link.CONNECTING) "Łączenie..." else "Brak połączenia", color = Orange, fontSize = 13.sp)
             }
         }
@@ -201,7 +206,7 @@ private fun HoldButton(label: String, enabled: Boolean, action: () -> Unit) {
     fun fire() { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM); act() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(30.dp)).background(if (enabled) Color(0xFF17532A) else Card)
+            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp)).background(if (enabled) Color(0xFF17532A) else Card)
                 .drawBehind { drawRect(Green, size = Size(size.width * progress.value, size.height)) }
                 .semantics { role = Role.Button; contentDescription = label; if (enabled) onClick(label) { fire(); true } }
                 .pointerInput(enabled) {
@@ -221,12 +226,12 @@ private fun HoldButton(label: String, enabled: Boolean, action: () -> Unit) {
 @Composable
 private fun Choice(enabled: Boolean, options: List<Triple<String, Boolean, () -> Unit>>) {
     val view = LocalView.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((label, active, action) in options) Box(
-            Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(18.dp)).background(if (active) Green else Card)
+            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(16.dp)).background(if (active) Green else Card)
                 .clickable(enabled = enabled, role = Role.Button) { view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); action() },
             contentAlignment = Alignment.Center,
-        ) { Text(label, fontSize = if (options.size > 2) 13.sp else 15.sp, maxLines = 1, color = if (active) Color.Black else if (enabled) Color.White else Grey, fontWeight = FontWeight.SemiBold) }
+        ) { Text(label, fontSize = if (options.size > 2) 12.sp else 15.sp, maxLines = 1, color = if (active) Color.Black else if (enabled) Color.White else Grey, fontWeight = FontWeight.SemiBold) }
     }
 }
 

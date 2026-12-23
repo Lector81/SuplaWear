@@ -2,6 +2,10 @@
 # Zdjecia ekranow z przykladowymi danymi (emulator Wear OS)
 mkdir -p ekrany
 adb install -r SuplaWear.apk
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell settings put global stay_on_while_plugged_in 15
+sleep 60          # emulator po starcie dlugo pokazuje wlasny ekran powitalny
+adb shell am force-stop com.google.android.wearable.setupwizard
 adb logcat -c
 shot() { # plik, ekran
   adb shell am force-stop pl.lector.suplawear
@@ -10,6 +14,7 @@ shot() { # plik, ekran
   [ -n "$3" ] && adb shell $3 && sleep 2
   adb exec-out screencap -p > "ekrany/$1.png"
 }
+shot 00_rozgrzewka list
 shot 01_start ""
 shot 02_lista list
 shot 03_lista_nizej list "input swipe 190 300 190 80 400"
@@ -24,5 +29,18 @@ shot 11_polaczenie connection
 shot 12_kolejnosc order
 shot 13_kolejnosc_lokalizacji order/locations
 shot 14_kolejnosc_kanalow order/channels/2
+# Prawdziwe polaczenie: aplikacja -> TLS z wlasnym certyfikatem -> serwer testowy
+openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=test 2>/dev/null
+tests/uruchom.sh /tmp/serwer >/dev/null
+socat OPENSSL-LISTEN:2016,reuseaddr,fork,cert=/tmp/c.pem,key=/tmp/k.pem,verify=0 EXEC:"/tmp/serwer serwer" 2>ekrany/serwer.txt &
+S=$!
+adb shell am force-stop pl.lector.suplawear
+adb shell am start -W -n pl.lector.suplawear/.MainActivity --es email ja@example.com --es server 10.0.2.2
+sleep 8; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
+adb shell input tap 190 300; sleep 3; adb exec-out screencap -p > ekrany/21_polaczony_kanal.png
+adb shell input swipe 190 250 190 250 1500; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
+adb shell input keyevent KEYCODE_HOME; sleep 3
+kill $S
+cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
-! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt
+! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^polaczenie" ekrany/serwer.txt

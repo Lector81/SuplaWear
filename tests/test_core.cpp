@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
+#include <fcntl.h>
+#include <poll.h>
+#include <unistd.h>
 
 static int bad = 0;
 static void say(const char *t, bool ok) { printf("%s: %s\n", ok ? "ok  " : "BLAD", t); bad += !ok; }
@@ -80,6 +83,32 @@ static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *,
   } else if (rd.call_id == SUPLA_DCS_CALL_PING_SERVER) pings++;
   srpc_rd_free(&rd);
 }
+static bool gateClosed = true, lampOn = false;
+static void onAction() {                    // tryb serwera: urzadzenia naprawde zmieniaja stan
+  TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = lastId; v.online = 1;
+  if (lastId == 100) { gateClosed = !gateClosed; v.value.sub_value[0] = gateClosed; v.value.sub_value_type = SUBV_TYPE_SENSOR; }
+  else if (lastAction == ACTION_TURN_ON || lastAction == ACTION_TURN_OFF) v.value.value[0] = lastAction == ACTION_TURN_ON;
+  else return;
+  srpc_sc_async_channel_value_update_b(srv, &v);
+}
+// Serwer na wejsciu i wyjsciu programu; TLS dodaje socat (tests/ekrany.sh)
+static int serve() {
+  fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
+  fprintf(stderr, "polaczenie\n");
+  for (;;) {
+    char b[4096];
+    pollfd p = {0, POLLIN, 0};
+    poll(&p, 1, 50);
+    int n = (int)read(0, b, sizeof(b));
+    if (n == 0) { fprintf(stderr, "koniec\n"); return 0; }
+    if (n > 0) c2s.append(b, n);
+    lastAction = 0;
+    for (int i = 0; i < 10; i++) srpc_iterate_device(srv);
+    if (lastAction) { fprintf(stderr, "akcja %d kanal %d\n", lastAction, lastId); onAction(); for (int i = 0; i < 10; i++) srpc_iterate_device(srv); }
+    while (!s2c.empty()) { int w = (int)write(1, s2c.data(), s2c.size()); if (w <= 0) return 1; s2c.erase(0, w); }
+  }
+}
+
 static void pump(WearCore &c, uint32_t now = 1000, int chunk = 333) {
   for (int i = 0; i < 60; i++) {
     c2s += c.takeOutput();
@@ -97,9 +126,10 @@ static std::vector<std::vector<std::string>> parse(const std::string &s) {
 }
 static std::vector<std::string> row(WearCore &c, const char *id) { for (auto &v : parse(c.snapshot())) if (v[0] == "C" && v[1] == id) return v; return std::vector<std::string>(22); }
 
-int main() {
+int main(int argc, char **argv) {
   TsrpcParams sp; srpc_params_init(&sp); sp.data_read = sRead; sp.data_write = sWrite; sp.on_remote_call_received = sCall;
   srv = srpc_init(&sp); srpc_set_proto_version(srv, 29);
+  if (argc > 1 && !strcmp(argv[1], "serwer")) return serve();
   uint8_t g[16] = {1}, k[16] = {2};
   WearCore c;
   say("start", c.begin("ja@example.com", g, k, "Zegarek", "SuplaWear 1.0", "svr1.supla.org"));
