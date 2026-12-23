@@ -15,7 +15,7 @@
 #include <esp8266-compat.h>
 #endif
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) && !defined(SUPLA_WEAR)  // potrzebujemy srpc_iterate_device()
 #define SRPC_EXCLUDE_DEVICE
 #endif /*__ANDROID__*/
 
