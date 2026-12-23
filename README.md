@@ -16,6 +16,9 @@ Kolejność lokalizacji i kanałów: **Ustawienia → Kolejność**.
 
 ## Instalacja pliku APK
 
+Pobierz [najnowsze wydanie](https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear.apk)
+([wszystkie wersje i opis zmian](https://github.com/Lector81/SuplaWear/releases)).
+
 Na zegarku włącz opcje programisty (Ustawienia → Informacje o zegarku → Oprogramowanie → kilka razy dotknij wersji oprogramowania), a w nich
 **Debugowanie ADB** i **Debugowanie bezprzewodowe**. Na komputerze w tej samej sieci Wi-Fi:
 
@@ -29,6 +32,9 @@ adb install -r SuplaWear.apk
 
 GitHub buduje APK po każdej zmianie (Actions → Budowanie → Artifacts). Sekret `APK_KLUCZ` (keystore PKCS12 w base64) daje stały podpis;
 bez niego nowej wersji nie da się wgrać na starą bez odinstalowania. Testy rdzenia na komputerze: `tests/uruchom.sh`.
+
+Wydanie powstaje samo, gdy w `app/build.gradle.kts` pojawi się nowy numer `versionName` (podnieś też `versionCode`), a w `ZMIANY.md` jego opis.
+Warunkiem są udane testy i stały podpis.
 
 ## Licencja
 

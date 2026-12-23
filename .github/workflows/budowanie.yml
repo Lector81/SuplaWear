@@ -10,6 +10,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    outputs: { staly: "${{ steps.klucz.outputs.staly }}" }
     steps:
       - uses: actions/checkout@v4
       - run: tests/uruchom.sh
@@ -18,11 +19,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
       - name: Staly klucz podpisu (sekret APK_KLUCZ)
+        id: klucz
         env: { APK_KLUCZ: "${{ secrets.APK_KLUCZ }}" }
         run: |
           if [ -n "$APK_KLUCZ" ]; then
             (umask 077; printf '%s' "$APK_KLUCZ" | base64 -di > "$RUNNER_TEMP/k.p12")
             echo "KLUCZ_PLIK=$RUNNER_TEMP/k.p12" >> "$GITHUB_ENV"
+            echo "staly=tak" >> "$GITHUB_OUTPUT"
           else echo "::notice::Brak sekretu APK_KLUCZ - APK z kluczem tymczasowym."; fi
       - run: gradle --no-daemon testReleaseUnitTest assembleRelease
       - run: cp app/build/outputs/apk/release/app-release.apk SuplaWear.apk
@@ -56,3 +59,22 @@ jobs:
           git init -q -b podglad && git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Budowanie ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podglad
+  # Nowy numer versionName = nowe wydanie; tylko po udanych testach i ze stalym podpisem
+  wydanie:
+    needs: [apk, ekrany]
+    if: github.ref == 'refs/heads/main' && needs.apk.outputs.staly == 'tak'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: SuplaWear }
+      - name: Wydanie, jesli tego numeru jeszcze nie ma
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          W=$(sed -n 's/^ *versionName = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          [ -n "$W" ] || { echo "::error::Nie znaleziono versionName"; exit 1; }
+          if gh release view "v$W" >/dev/null 2>&1; then echo "Wydanie v$W juz jest."; exit 0; fi
+          awk -v w="$W" '/^## /{p=($2==w);next} p' ZMIANY.md > opis.md
+          grep -q '[^[:space:]]' opis.md || { echo "::error::Brak opisu wersji $W w ZMIANY.md"; exit 1; }
+          gh release create "v$W" SuplaWear.apk --target "$GITHUB_SHA" --title "Supla Wear $W" --notes-file opis.md
