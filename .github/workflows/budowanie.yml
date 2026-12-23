@@ -1,0 +1,49 @@
+# Po kazdej zmianie: testy, plik APK i zdjecia ekranow z emulatora zegarka (zakladka Actions -> Artifacts).
+name: Budowanie
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: { group: budowanie, cancel-in-progress: true }
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/uruchom.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Staly klucz podpisu (sekret APK_KLUCZ)
+        env: { APK_KLUCZ: "${{ secrets.APK_KLUCZ }}" }
+        run: |
+          if [ -n "$APK_KLUCZ" ]; then
+            (umask 077; printf '%s' "$APK_KLUCZ" | base64 -di > "$RUNNER_TEMP/k.p12")
+            echo "KLUCZ_PLIK=$RUNNER_TEMP/k.p12" >> "$GITHUB_ENV"
+          else echo "::notice::Brak sekretu APK_KLUCZ - APK z kluczem tymczasowym."; fi
+      - run: gradle --no-daemon testReleaseUnitTest assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk SuplaWear.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: SuplaWear, path: SuplaWear.apk }
+  ekrany:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: SuplaWear }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: android-wear
+          arch: x86_64
+          profile: wearos_small_round
+          disable-animations: true
+          script: sh tests/ekrany.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekrany, path: ekrany }

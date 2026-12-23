@@ -1,0 +1,81 @@
+package pl.lector.suplawear
+
+import java.text.Collator
+import java.util.Locale
+
+/** Rodzaje kanalow i polecenia: te same numery co w channels.h */
+object Kind { const val READONLY = 0; const val GATE = 1; const val LOCK = 2; const val SWITCH = 3; const val SHUTTER = 4; const val VALVE = 5; const val HVAC = 6 }
+object Op { const val HOLD = 0; const val A = 1; const val B = 2; const val STOP = 4; const val SET = 5; const val TEMP = 6; const val MANUAL = 7; const val PROGRAM = 8 }
+object Gate { const val CLOSED = 1; const val OPEN = 2 }
+
+data class Location(val id: Int, val name: String)
+
+data class Channel(
+    val id: Int, val location: Int, val func: Int, val kind: Int, val icon: Int, val color: Int,
+    val online: Boolean, val on: Boolean, val gate: Int, val level: Int, val slider: Boolean,
+    val temp10: Int?, val set10: Int?, val setTo10: Int, val dual: Boolean, val mode: Int,
+    val name: String, val kindName: String, val state: String,
+) {
+    /** Druga linia na liscie */
+    val summary: String get() = when {
+        !online -> "Offline"
+        kind == Kind.HVAC -> listOfNotNull(temp10?.let { tempText(it) + "°C" }, set10?.takeIf { mode != 0 }?.let { "zad. " + setText(it) }, state.takeIf { temp10 == null || mode == 0 })
+            .joinToString(", ")
+        else -> state
+    }
+    fun setText(v: Int) = if (dual) tempText(v) + "-" + tempText(v + setTo10 - (set10 ?: 0)) + "°" else tempText(v) + "°"
+}
+
+data class Snapshot(val locations: List<Location> = emptyList(), val channels: List<Channel> = emptyList())
+data class Section(val location: Location, val channels: List<Channel>)
+
+fun tempText(v: Int): String = (if (v < 0) "-" else "") + Math.abs(v) / 10 + "," + Math.abs(v) % 10
+
+/** Format opisany w wear_core.cpp; uszkodzone wiersze sa pomijane */
+fun parseSnapshot(text: String): Snapshot {
+    val locations = ArrayList<Location>()
+    val channels = ArrayList<Channel>()
+    for (line in text.split('\n')) {
+        val f = line.split('\u001f')
+        if (f[0] == "L" && f.size == 3) f[1].toIntOrNull()?.let { locations += Location(it, f[2]) }
+        if (f[0] != "C" || f.size != 22) continue
+        val n = (1..18).map { f[it].toIntOrNull() ?: Int.MIN_VALUE }
+        if (n.any { it == Int.MIN_VALUE }) continue
+        fun i(k: Int) = n[k - 1]
+        channels += Channel(
+            i(1), i(2), i(3), i(4), i(5), i(6), i(7) != 0, i(8) != 0, i(9), i(10), i(11) != 0,
+            if (i(12) != 0) i(13) else null, if (i(14) != 0) i(15) else null, i(16), i(17) != 0, i(18), f[19], f[20], f[21],
+        )
+    }
+    return Snapshot(locations, channels)
+}
+
+/** Najpierw pozycje ustawione przez uzytkownika, potem nowe (jeszcze nieustawione) w kolejnosci domyslnej */
+fun <T> ordered(items: List<T>, order: List<Int>, id: (T) -> Int, default: Comparator<T>): List<T> {
+    val pos = order.withIndex().associate { (i, v) -> v to i }
+    val (known, fresh) = items.partition { id(it) in pos }
+    return known.sortedBy { pos.getValue(id(it)) } + fresh.sortedWith(default)
+}
+
+private val collator: Collator = Collator.getInstance(Locale("pl"))
+/** Domyslnie: bramy i drzwi, potem swiatla, rolety, zawory, termostaty, na koncu czujniki; w grupie alfabetycznie */
+val defaultChannels: Comparator<Channel> = compareBy<Channel> { if (it.kind == Kind.READONLY) 99 else it.kind }.thenComparator { a, b -> collator.compare(a.name, b.name) }
+val defaultLocations: Comparator<Location> = Comparator { a, b -> collator.compare(a.name, b.name) }
+
+fun sections(s: Snapshot, locationOrder: List<Int>, channelOrder: (Int) -> List<Int>): List<Section> {
+    val by = s.channels.groupBy { it.location }
+    val known = s.locations.map { it.id }.toSet()
+    val all = s.locations + by.keys.filter { it !in known }.map { Location(it, "Lokalizacja $it") }
+    return ordered(all.filter { it.id in by }, locationOrder, { it.id }, defaultLocations)
+        .map { l -> Section(l, ordered(by.getValue(l.id), channelOrder(l.id), { it.id }, defaultChannels)) }
+}
+
+fun <T> List<T>.moved(from: Int, by: Int): List<T> {
+    val to = from + by
+    if (from !in indices || to !in indices) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
+
+/** "https://svr1.supla.org/" -> "svr1.supla.org" */
+fun cleanServer(s: String) = s.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':').replace(" ", "")
+fun cleanEmail(s: String) = s.replace(" ", "").trim()

@@ -1,0 +1,36 @@
+package pl.lector.suplawear
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ModelTest {
+    private fun row(id: Int, loc: Int, kind: Int, name: String) = "C|$id|$loc|140|$kind|9|0|1|0|0|-1|0|0|0|0|0|0|0|0|$name|Światło|Wyłączone"
+    private fun s(vararg l: String) = parseSnapshot(l.joinToString("\n").replace('|', '\u001f') + "\n")
+    private val snap = s("L|1|Żoliborz", "L|2|Ala", "L|3|Pusta", row(10, 1, 3, "Żyrandol"), row(11, 1, 3, "Lampa"), row(12, 1, 1, "Zjazd"), row(13, 2, 0, "Czujnik"), row(14, 9, 3, "Obcy"))
+
+    @Test fun parsing() {
+        assertEquals(5, snap.channels.size)
+        assertEquals(0, s("C|1|2", "xyz", "C|a" + "|1".repeat(20)).channels.size)
+        val h = s("C|5|1|420|6|15|3|1|1|0|-1|0|1|208|1|215|215|0|1|Ogrzewanie|Termostat|Grzeje").channels[0]
+        assertEquals("20,8°C, zad. 21,5°", h.summary)
+        assertNull(snap.channels[0].temp10)
+        assertEquals("-0,5", tempText(-5))
+    }
+    @Test fun defaultOrder() {
+        val x = sections(snap, emptyList()) { emptyList() }
+        assertEquals(listOf("Ala", "Lokalizacja 9", "Żoliborz"), x.map { it.location.name })        // pusta lokalizacja niewidoczna, polskie litery na miejscu
+        assertEquals(listOf("Zjazd", "Lampa", "Żyrandol"), x[2].channels.map { it.name })
+    }
+    @Test fun userOrder() {
+        val x = sections(snap, listOf(1, 77)) { if (it == 1) listOf(10) else emptyList() }
+        assertEquals(listOf(1, 2, 9), x.map { it.location.id })                                    // nowe lokalizacje na koncu
+        assertEquals(listOf(10, 12, 11), x[0].channels.map { it.id })
+        assertEquals(listOf(2, 1, 3), listOf(1, 2, 3).moved(0, 1))
+        assertEquals(listOf(1, 2, 3), listOf(1, 2, 3).moved(2, 1))
+    }
+    @Test fun addresses() {
+        assertEquals("svr1.supla.org", cleanServer(" https://SVR1.supla.org:2016/x "))
+        assertEquals("ja@dom.pl", cleanEmail("ja@ dom.pl "))
+    }
+}
