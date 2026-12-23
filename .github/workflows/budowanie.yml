@@ -31,6 +31,7 @@ jobs:
   ekrany:
     needs: apk
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -47,3 +48,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekrany, path: ekrany }
+      - name: Ostatni APK i zdjecia w galezi podglad (bez historii)
+        if: always()
+        run: |
+          mkdir p && cp -r ekrany p/ && cp SuplaWear.apk p/ && cd p
+          git init -q -b podglad && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Budowanie ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" podglad
