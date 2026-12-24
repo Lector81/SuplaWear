@@ -31,7 +31,10 @@ bool SuplaProto::begin(const SuplaProtoIO &io, const char *email, const char *pa
   io_ = io;
   ch_.clear();
   loc_.clear();
-  complete_ = false;
+  rel_.clear();
+  meter_.clear();
+  complete_ = relDone_ = false;
+  relNew_ = true;
   resultCode_ = 0;
   state_ = SP_REGISTERING;
 
@@ -146,9 +149,43 @@ void SuplaProto::applyValue(int32_t id, int online, const char *value, const cha
   memcpy(c->value, value, sizeof(c->value));
   c->sub0 = (uint8_t)sub[0];
   c->sub1 = (uint8_t)sub[1];
+  memcpy(c->sub, sub, sizeof(c->sub));
+  if (hasSubType) c->subType = subType;
   if (hasSubType) c->hasSensor = (subType == SUBV_TYPE_SENSOR);
   else if (c->sub0 || c->sub1) c->hasSensor = true;
   changes_++;
+}
+
+const SuplaMeter *SuplaProto::meter(int32_t id) const {
+  for (const SuplaMeter &m : meter_) if (m.id == id) return &m;
+  return nullptr;
+}
+
+void SuplaProto::takeExtended(int32_t id, const void *ev) {
+  const TSuplaChannelExtendedValue *v = (const TSuplaChannelExtendedValue *)ev;
+  SuplaMeter m;
+  memset(&m, 0, sizeof(m));
+  m.id = id;
+  TElectricityMeter_ExtendedValue_V3 em;
+  TSC_ImpulseCounter_ExtendedValue ic;
+  if (srpc_evtool_extended2emextended_latest(v, &em)) {
+    if (em.m_count > 0) {
+      const TElectricityMeter_Measurement &x = em.m[0];
+      m.hasVolt = em.measured_values & EM_VAR_VOLTAGE;
+      m.hasAmp = em.measured_values & (EM_VAR_CURRENT | EM_VAR_CURRENT_OVER_65A);
+      m.hasPower = em.measured_values & (EM_VAR_POWER_ACTIVE | EM_VAR_POWER_ACTIVE_KW);
+      for (int i = 0; i < 3; i++) {
+        m.volt[i] = x.voltage[i] / 100.0;
+        m.amp[i] = x.current[i] / (em.measured_values & EM_VAR_CURRENT_OVER_65A ? 100.0 : 1000.0);
+        m.power += x.power_active[i] / (em.measured_values & EM_VAR_POWER_ACTIVE_KW ? 100.0 : 100000.0);
+      }
+    }
+  } else if (srpc_evtool_v1_extended2icextended(v, &ic)) {
+    memcpy(m.unit, ic.custom_unit, sizeof(ic.custom_unit));     // m.unit jest o znak dluzsze
+  } else return;                                                // inne dane, np. czas do wylaczenia
+  changes_++;
+  for (SuplaMeter &o : meter_) if (o.id == id) { o = m; return; }
+  meter_.push_back(m);
 }
 
 template <typename Loc> void SuplaProto::takeLocation(const Loc &l) {
@@ -215,12 +252,21 @@ void SuplaProto::onCall() {
       next = true;
       break;
 
-    case SUPLA_SC_CALL_CHANNEL_RELATION_PACK_UPDATE: {   // ktory termometr nalezy do ktorego termostatu
+    case SUPLA_SC_CALL_CHANNEL_RELATION_PACK_UPDATE: {   // ktory kanal jest przypisany do ktorego
       TSC_SuplaChannelRelationPack *p = rd.data.sc_channel_relation_pack;
       for (int i = 0; p && i < p->count && i < SUPLA_CHANNEL_RELATION_PACK_MAXCOUNT; i++) {
-        if (p->items[i].Type != CHANNEL_RELATION_TYPE_MAIN_TERMOMETER) continue;
-        for (SuplaChannel &c : ch_)
-          if (c.id == p->items[i].ParentId) { c.thermoId = p->items[i].Id; changes_++; }
+        const TSC_SuplaChannelRelation &r = p->items[i];
+        if (relNew_) {                                   // serwer po zmianie przysyla cala liste jeszcze raz
+          rel_.clear();
+          for (SuplaChannel &c : ch_) c.thermoId = 0;
+        }
+        relNew_ = r.EOL != 0;
+        if (r.EOL) relDone_ = true;
+        changes_++;
+        if (!r.Id || !r.ParentId || r.Id == r.ParentId) continue;      // (0, 0) = pusta lista
+        rel_.push_back({r.Id, r.ParentId, r.Type});
+        if (r.Type == CHANNEL_RELATION_TYPE_MAIN_TERMOMETER)
+          for (SuplaChannel &c : ch_) if (c.id == r.ParentId) c.thermoId = r.Id;
       }
       next = true;
       break;
@@ -293,13 +339,29 @@ void SuplaProto::onCall() {
       break;
     }
 
+    case SUPLA_SC_CALL_CHANNELEXTENDEDVALUE_PACK_UPDATE: {
+      const TSC_SuplaChannelExtendedValuePack *p = rd.data.sc_channelextendedvalue_pack;
+      const unsigned head = sizeof(TSC_SuplaChannelExtendedValue) - SUPLA_CHANNELEXTENDEDVALUE_SIZE;
+      unsigned end = !p ? 0 : p->pack_size < sizeof(p->pack) ? p->pack_size : sizeof(p->pack);
+      TSC_SuplaChannelExtendedValue v;
+      for (unsigned pos = 0, i = 0; p && i < (unsigned)p->count && pos + head <= end; i++) {
+        memset(&v, 0, sizeof(v));
+        memcpy(&v, p->pack + pos, head);
+        if (v.value.size > SUPLA_CHANNELEXTENDEDVALUE_SIZE || v.value.size > end - pos - head) break;
+        memcpy(v.value.value, p->pack + pos + head, v.value.size);
+        pos += head + v.value.size;
+        takeExtended(v.Id, &v.value);
+      }
+      next = true;
+      break;
+    }
+
     // Pozostale paczki (grupy, sceny, relacje...) nie sa potrzebne, ale serwer czeka na potwierdzenie.
     case SUPLA_SC_CALL_CHANNELGROUP_PACK_UPDATE:
     case SUPLA_SC_CALL_CHANNELGROUP_PACK_UPDATE_B:
     case SUPLA_SC_CALL_CHANNELGROUP_RELATION_PACK_UPDATE:
     case SUPLA_SC_CALL_SCENE_PACK_UPDATE:
     case SUPLA_SC_CALL_SCENE_STATE_PACK_UPDATE:
-    case SUPLA_SC_CALL_CHANNELEXTENDEDVALUE_PACK_UPDATE:
     case SUPLA_SC_CALL_CHANNEL_STATE_PACK_UPDATE:
       next = true;
       break;

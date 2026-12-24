@@ -5,15 +5,21 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ModelTest {
-    private fun row(id: Int, loc: Int, kind: Int, name: String) = "C|$id|$loc|140|$kind|9|0|1|0|0|-1|0|0|0|0|0|0|0|0|$name|Światło|Wyłączone"
+    private fun row(id: Int, loc: Int, kind: Int, name: String) = "C|$id|$loc|140|$kind|9|0|1|0|0|-1|0|0|0|0|0|0|0|0|$name|Światło|Wyłączone||"
     private fun s(vararg l: String) = parseSnapshot(l.joinToString("\n").replace('|', '\u001f') + "\n")
     private val snap = s("L|1|Żoliborz", "L|2|Ala", "L|3|Pusta", row(10, 1, 3, "Żyrandol"), row(11, 1, 3, "Lampa"), row(12, 1, 1, "Zjazd"), row(13, 2, 0, "Czujnik"), row(14, 9, 3, "Obcy"))
 
     @Test fun parsing() {
         assertEquals(5, snap.channels.size)
-        assertEquals(0, s("C|1|2", "xyz", "C|a" + "|1".repeat(20)).channels.size)
-        val h = s("C|5|1|420|6|15|3|1|1|0|-1|0|1|208|1|215|215|0|1|Ogrzewanie|Termostat|Grzeje").channels[0]
+        assertEquals(0, s("C|1|2", "xyz", "C|a" + "|1".repeat(22)).channels.size)
+        val h = s("C|5|1|420|6|15|3|1|1|0|-1|0|1|208|1|215|215|0|1|Ogrzewanie|Termostat|Grzeje||Podłoga: 27,5 °C\u001ePompa pracuje").channels[0]
         assertEquals("20,8°C, zad. 21,5°", h.summary)
+        assertEquals(listOf("Podłoga: 27,5 °C", "Pompa pracuje"), h.details)
+        val m = s(row(10, 1, 3, "Lampa").dropLast(1) + "125,4 kWh|Moc 850 W").channels[0]
+        assertEquals("Wyłączone, 125,4 kWh", m.summary)
+        assertEquals(listOf("Moc 850 W"), m.details)
+        assertEquals("Wyłączone", snap.channels[0].summary)
+        assertEquals(0, snap.channels[0].details.size)
         assertNull(snap.channels[0].temp10)
         assertEquals("-0,5", tempText(-5))
     }

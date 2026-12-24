@@ -24,6 +24,8 @@ shot 06_swiatlo channel/4
 shot 07_roleta channel/6
 shot 08_termostat channel/7
 shot 09_termometr channel/9
+shot 15_gniazdko_z_licznikiem channel/11
+shot 16_termostat_nizej channel/7 "input swipe 190 300 190 150 400"
 shot 10_ustawienia settings
 shot 11_polaczenie connection
 shot 12_kolejnosc order

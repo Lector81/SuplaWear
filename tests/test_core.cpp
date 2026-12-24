@@ -39,6 +39,31 @@ static void sendLocations(int part) {
   srpc_sc_async_locationpack_update(srv, p); free(p);
 }
 static const int TOTAL = 73;
+static void lampMeter(TSuplaChannelValue_B &v) {      // przekaznik z licznikiem: 125,43 kWh
+  TElectricityMeter_Value e; memset(&e, 0, sizeof(e)); e.total_forward_active_energy = 12543;
+  memcpy(v.sub_value, &e, sizeof(e)); v.sub_value_type = SUBV_TYPE_ELECTRICITY_MEASUREMENTS;
+}
+struct Rel { int id, parent, type; };
+static void sendRelations(std::initializer_list<Rel> l, bool last) {
+  auto *p = (TSC_SuplaChannelRelationPack *)calloc(1, sizeof(TSC_SuplaChannelRelationPack));
+  for (const Rel &r : l) { auto &i = p->items[p->count++]; i.Id = r.id; i.ParentId = r.parent; i.Type = r.type; }
+  if (last) p->items[p->count - 1].EOL = 1; else p->total_left = 1;
+  srpc_sc_async_channel_relation_pack_update(srv, p); free(p);
+}
+static void sendExtended(bool broken = false) {      // sklejane jak w supla-server: naglowek i tylko wykorzystana czesc danych
+  auto *p = (TSC_SuplaChannelExtendedValuePack *)calloc(1, sizeof(TSC_SuplaChannelExtendedValuePack));
+  auto add = [&](TSC_SuplaChannelExtendedValue &v) {
+    int n = sizeof(v) - SUPLA_CHANNELEXTENDEDVALUE_SIZE + v.value.size;
+    memcpy(p->pack + p->pack_size, &v, n); p->pack_size += n; p->count++;
+  };
+  TSC_SuplaChannelExtendedValue v; memset(&v, 0, sizeof(v));
+  v.Id = 110; TSC_ImpulseCounter_ExtendedValue ic; memset(&ic, 0, sizeof(ic)); strcpy(ic.custom_unit, "hl"); srpc_evtool_v1_icextended2extended(&ic, &v.value); add(v);
+  memset(&v, 0, sizeof(v)); v.Id = 109;
+  TElectricityMeter_ExtendedValue_V3 em; memset(&em, 0, sizeof(em)); em.m_count = 1; em.measured_values = EM_VAR_VOLTAGE | EM_VAR_CURRENT | EM_VAR_POWER_ACTIVE;
+  em.m[0].voltage[0] = 23120; em.m[0].current[0] = 3680; em.m[0].power_active[0] = 85000000; srpc_evtool_v3_emextended2extended(&em, &v.value); add(v);
+  if (broken) { p->count = 9; p->pack_size -= 40; }
+  srpc_sc_async_channelextendedvalue_pack_update(srv, p); free(p);
+}
 static void sendChannels(int part) {      // kilka paczek po 20, wiecej niz limit panelu Supla Watch
   auto *p = (TSC_SuplaChannelPack_E *)calloc(1, sizeof(TSC_SuplaChannelPack_E));
   int from = part * SUPLA_CHANNELPACK_MAXCOUNT;
@@ -53,6 +78,16 @@ static void sendChannels(int part) {      // kilka paczek po 20, wiecej niz limi
     if (k == 4) { c.Func = 0; n = "bez funkcji"; }
     if (k == 5) { c.online = 0; }
     if (k == 6) { c.Func = 60; n = "Czujnik wjazdu"; c.value.value[0] = 1; }
+    if (k == 8) { c.Func = 130; n = "Zraszacz"; uint64_t l = 1234567; memcpy(c.value.sub_value, &l, 8); c.value.sub_value_type = SUBV_TYPE_IC_MEASUREMENTS; }
+    if (k == 9) { c.Func = 310; n = "Licznik lampy"; }
+    if (k == 10) { c.Func = 330; n = "Wodomierz"; uint64_t l = 1234567; memcpy(c.value.value, &l, 8); }
+    if (k == 11) lampMeter(c.value);
+    if (k == 12) { c.Func = 960; n = "Pompa podłogówki"; c.value.value[0] = 1; }
+    if (k == 13) { c.Func = 420; n = "Termostat podrzędny"; }
+    if (k == 14) { c.Func = 40; n = "Podłoga"; double t = 27.46; memcpy(c.value.value, &t, 8); }
+    if (k == 15) { c.Func = 40; n = "Na zewnątrz"; double t = 20.84; memcpy(c.value.value, &t, 8); }
+    if (k == 16) { c.Func = 330; n = "Wodomierz główny"; uint64_t l = 5250; memcpy(c.value.value, &l, 8); }
+    if (k == 17) { c.Func = 700; n = "Przycisk"; c.online = 0; }
     snprintf(c.Caption, sizeof(c.Caption), "%s", n.c_str()); c.CaptionSize = n.size() + 1;
   }
   p->total_left = std::max(0, TOTAL - from - (int)p->count);
@@ -72,9 +107,9 @@ static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *,
     else if (chPart * SUPLA_CHANNELPACK_MAXCOUNT < TOTAL) sendChannels(chPart++);
     else if (chPart < 100) {
       chPart = 100;
-      auto *rp = (TSC_SuplaChannelRelationPack *)calloc(1, sizeof(TSC_SuplaChannelRelationPack));
-      rp->count = 1; rp->items[0].Id = 102; rp->items[0].ParentId = 101; rp->items[0].Type = CHANNEL_RELATION_TYPE_MAIN_TERMOMETER; rp->items[0].EOL = 1;
-      srpc_sc_async_channel_relation_pack_update(s, rp); free(rp);
+      sendRelations({{102, 101, 4}, {106, 100, 1}, {109, 111, 3}, {110, 108, 3}, {112, 101, 22}, {113, 101, 20}}, false);
+      sendRelations({{114, 101, 5}, {115, 999, 4}, {117, 107, 0}, {104, 107, 0}, {105, 104, 0}, {0, 0, 0}}, true);   // 115: kanal glowny niedostepny, 105: glowny bez funkcji
+      sendExtended();
     }
   } else if (rd.call_id == SUPLA_CS_CALL_EXECUTE_ACTION) {
     lastAction = rd.data.cs_action->ActionId; lastId = rd.data.cs_action->SubjectId;
@@ -87,7 +122,7 @@ static bool gateClosed = true, lampOn = false;
 static void onAction() {                    // tryb serwera: urzadzenia naprawde zmieniaja stan
   TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = lastId; v.online = 1;
   if (lastId == 100) { gateClosed = !gateClosed; v.value.sub_value[0] = gateClosed; v.value.sub_value_type = SUBV_TYPE_SENSOR; }
-  else if (lastAction == ACTION_TURN_ON || lastAction == ACTION_TURN_OFF) v.value.value[0] = lastAction == ACTION_TURN_ON;
+  else if (lastAction == ACTION_TURN_ON || lastAction == ACTION_TURN_OFF) { v.value.value[0] = lastAction == ACTION_TURN_ON; if (lastId == 111) lampMeter(v.value); }
   else return;
   srpc_sc_async_channel_value_update_b(srv, &v);
 }
@@ -124,7 +159,7 @@ static std::vector<std::vector<std::string>> parse(const std::string &s) {
   while (std::getline(in, l)) { std::vector<std::string> v; std::stringstream li(l); while (std::getline(li, f, '\x1f')) v.push_back(f); if (l.back() == '\x1f') v.push_back(""); r.push_back(v); }
   return r;
 }
-static std::vector<std::string> row(WearCore &c, const char *id) { for (auto &v : parse(c.snapshot())) if (v[0] == "C" && v[1] == id) return v; return std::vector<std::string>(22); }
+static std::vector<std::string> row(WearCore &c, const char *id) { for (auto &v : parse(c.snapshot())) if (v[0] == "C" && v[1] == id) return v; return std::vector<std::string>(24); }
 
 int main(int argc, char **argv) {
   TsrpcParams sp; srpc_params_init(&sp); sp.data_read = sRead; sp.data_write = sWrite; sp.on_remote_call_received = sCall;
@@ -139,14 +174,20 @@ int main(int argc, char **argv) {
   say("lista kompletna, 73 kanaly z kilku paczek", c.proto.listComplete() && c.proto.channelCount() == TOTAL);
   auto rows = parse(c.snapshot());
   int nl = 0, nc = 0; bool cols = true; std::map<std::string, std::string> loc;
-  for (auto &v : rows) { if (v[0] == "L") { nl++; loc[v[1]] = v[2]; } else { nc++; cols &= v.size() == 22; } }
+  for (auto &v : rows) { if (v[0] == "L") { nl++; loc[v[1]] = v[2]; } else { nc++; cols &= v.size() == 24; } }
   say("3 lokalizacje, nazwa bez znakow sterujacych", nl == 3 && loc["10"] == "Parter" && loc["11"] == "Piętro II" && loc["12"] == "Ogród");
-  say("kanal bez funkcji pominiety, 22 pola w kazdym wierszu", nc == TOTAL - 1 && cols);
+  say("bez kanalu bez funkcji i 7 przypisanych, 24 pola w kazdym wierszu", nc == TOTAL - 8 && cols);
+  bool gone = true; for (const char *id : {"102", "106", "109", "110", "112", "114", "117"}) gone &= row(c, id)[1].empty();
+  say("przypisane kanaly nie maja wlasnej pozycji", gone);
+  say("zostaja: termostat podrzedny, czujnik niedostepnego kanalu i kanalu bez funkcji", row(c, "113")[1] == "113" && row(c, "115")[1] == "115" && row(c, "105")[1] == "105");
+  auto e = row(c, "111"); say("przekaznik z licznikiem energii i pomiarami", e[21] == "Wyłączone" && e[22] == "125,4 kWh" && e[23] == "Moc 850 W\x1e" "231 V\x1e" "3,68 A");
+  say("przekaznik z wodomierzem, jednostka z SUPLA", row(c, "108")[22] == "1234,6 hl" && row(c, "116")[21] == "5,25 m³" && row(c, "107")[22].empty() && row(c, "107")[23].empty());
+  say("termostat: podloga i pompa", row(c, "101")[23] == "Pompa pracuje\x1e" "Podłoga: 27,5 °C");
   auto b = row(c, "100"); say("brama: lokalizacja, rodzaj, zamknieta", b[2] == "10" && b[4] == "1" && b[9] == "1" && b[19] == "Brama" && b[21] == "Zamknięta");
   auto h = row(c, "101"); say("termostat: pomiar z przypisanego termometru i zadana", h[12] == "1" && h[13] == "208" && h[14] == "1" && h[15] == "215" && h[18] == "1" && h[21] == "Grzeje");
   auto r = row(c, "103"); say("roleta bez nazwy: nazwa rodzaju, 40%", r[19] == "Roleta" && r[10] == "40" && r[11] == "1");
   say("kanal offline", row(c, "105")[7] == "0" && row(c, "105")[21] == "Offline");
-  say("termometr", row(c, "102")[21] == "20,8 °C" && row(c, "102")[4] == "0");
+  say("termometr", row(c, "115")[21] == "20,8 °C" && row(c, "115")[4] == "0");
 
   say("brama: impuls", c.command(100, OP_HOLD, 0).empty()); pump(c); say("serwer dostal OPEN_CLOSE", lastAction == ACTION_OPEN_CLOSE && lastId == 100);
   lastAction = 0; say("zamykanie zamknietej bramy zatrzymane", !c.command(100, OP_B, 0).empty()); pump(c); say("nic nie wyslano", lastAction == 0);
@@ -162,6 +203,9 @@ int main(int argc, char **argv) {
   TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = 100; v.online = 1; v.value.sub_value_type = SUBV_TYPE_SENSOR;
   srpc_sc_async_channel_value_update_b(srv, &v); pump(c);
   say("zmiana stanu na zywo", c.proto.changeCounter() > before && row(c, "100")[21] == "Otwarta");
+  sendExtended(true); pump(c); say("uszkodzona paczka pomiarow nic nie psuje", row(c, "111")[23] == e[23]);
+  sendRelations({{102, 101, 4}, {0, 0, 0}}, true); pump(c);
+  say("po usunieciu powiazan w SUPLA kanaly wracaja na liste", row(c, "109")[1] == "109" && row(c, "106")[1] == "106" && row(c, "102")[1].empty() && row(c, "101")[23].empty());
   pump(c, 200000); say("ping", pings >= 1);
 
   c.end(); c2s.clear(); s2c.clear(); srpc_free(srv); srv = srpc_init(&sp); srpc_set_proto_version(srv, 29);

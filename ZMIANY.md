@@ -2,6 +2,13 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.2.0
+
+- Kanały przypisane w SUPLA do innego kanału nie są już pokazywane osobno: czujniki bram i rolet, termometry i pompy termostatów, liczniki przekaźników. Zostają na liście, gdy zegarek nie widzi kanału głównego.
+- Przekaźnik lub światło z licznikiem pokazuje na liście zużycie, a na swojej stronie także moc, napięcie i prąd.
+- Strona termostatu pokazuje temperaturę podłogi lub wody oraz pracę pompy i źródła ciepła. Termostat podrzędny zostaje na liście.
+- Liczniki impulsów (woda, gaz, ciepło, prąd) pokazują stan.
+
 ## 0.1.1
 
 - Poprawka: na urządzeniach bez klawiatury Wear OS, np. na telefonie, wpisywanie e-maila lub serwera zamykało aplikację. Teraz otwiera się zwykłe okno do wpisywania.

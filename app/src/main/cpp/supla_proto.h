@@ -7,6 +7,14 @@
 #include <vector>
 
 struct SuplaLocation { int32_t id; std::string caption; };
+struct SuplaRelation { int32_t child, parent; int type; };   // CHANNEL_RELATION_TYPE_*: child jest przypisany do parent
+// Biezacy pomiar licznika (rozszerzona wartosc kanalu)
+struct SuplaMeter {
+  int32_t id;
+  bool hasVolt, hasAmp, hasPower;
+  double volt[3], amp[3], power;     // V, A, W (suma faz)
+  char unit[10];                     // licznik impulsow: jednostka ustawiona w SUPLA, pusta = domyslna
+};
 
 struct SuplaChannel {
   int32_t id;
@@ -17,6 +25,8 @@ struct SuplaChannel {
   uint8_t value[8]; // stan kanalu (znaczenie zalezy od funkcji, patrz channels.cpp)
   uint8_t sub0;     // czujnik otwarcia: != 0 oznacza "zamkniete"
   uint8_t sub1;     // czujnik czesciowego otwarcia
+  uint8_t sub[8];   // stan przypisanego kanalu; przekaznik z licznikiem: stan licznika
+  int subType;      // SUBV_TYPE_*
   int32_t thermoId; // termostat: ID kanalu z pomiarem temperatury (0 = nieznany)
   char caption[96];
 };
@@ -58,7 +68,10 @@ class SuplaProto {
   uint32_t changeCounter() const { return changes_; }
   int channelCount() const { return (int)ch_.size(); }
   const std::vector<SuplaLocation> &locations() const { return loc_; }
-  bool listComplete() const { return complete_; }            // serwer przyslal juz wszystkie kanaly
+  // serwer przyslal juz wszystkie kanaly i powiazania (starsze serwery powiazan nie maja)
+  bool listComplete() const { return complete_ && (relDone_ || version_ < 21); }
+  const std::vector<SuplaRelation> &relations() const { return rel_; }
+  const SuplaMeter *meter(int32_t channelId) const;
   const SuplaChannel *channelAt(int i) const { return (i >= 0 && i < channelCount()) ? &ch_[i] : nullptr; }
   const SuplaChannel *find(int32_t id) const;
 
@@ -81,7 +94,10 @@ class SuplaProto {
   int actionResult_ = 0;
   std::vector<SuplaChannel> ch_;
   std::vector<SuplaLocation> loc_;
-  bool complete_ = false;
+  std::vector<SuplaRelation> rel_;
+  std::vector<SuplaMeter> meter_;
+  bool complete_ = false, relDone_ = false;
+  bool relNew_ = true;   // nastepna paczka powiazan zaczyna pelna liste od nowa
   char token_[257] = "";
   uint32_t tokenLife_ = 0, tokenSeq_ = 0;
   int version_ = 29;   // wersja protokolu; starszy serwer odrzuca ja i podaje swoja, wtedy laczymy sie ponownie z nizsza
@@ -89,6 +105,7 @@ class SuplaProto {
   bool sendAction(int32_t channelId, int actionId, const void *param, int size);
 
   template <typename Pack> void takePack(Pack &p);
+  void takeExtended(int32_t id, const void *ev);
   SuplaChannel *upsert(int32_t id);
   template <typename Loc> void takeLocation(const Loc &l);
   void applyValue(int32_t id, int online, const char *value, const char *sub, int subType, bool hasSubType);

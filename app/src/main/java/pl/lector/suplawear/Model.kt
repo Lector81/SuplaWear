@@ -15,12 +15,17 @@ data class Channel(
     val online: Boolean, val on: Boolean, val gate: Int, val level: Int, val slider: Boolean,
     val temp10: Int?, val set10: Int?, val setTo10: Int, val dual: Boolean, val mode: Int,
     val name: String, val kindName: String, val state: String,
+    /** Odczyt licznika przypisanego do przekaznika, np. "125,4 kWh" */
+    val usage: String = "",
+    /** Pomiary i stany kanalow przypisanych do tego kanalu */
+    val details: List<String> = emptyList(),
 ) {
     /** Druga linia na liscie */
     val summary: String get() = when {
         !online -> "Offline"
         kind == Kind.HVAC -> listOfNotNull(temp10?.let { tempText(it) + "°C" }, set10?.takeIf { mode != 0 }?.let { "zad. " + setText(it) }, state.takeIf { temp10 == null || mode == 0 })
             .joinToString(", ")
+        usage.isNotEmpty() -> "$state, $usage"
         else -> state
     }
     fun setText(v: Int) = if (dual) tempText(v) + "-" + tempText(v + setTo10 - (set10 ?: 0)) + "°" else tempText(v) + "°"
@@ -38,13 +43,13 @@ fun parseSnapshot(text: String): Snapshot {
     for (line in text.split('\n')) {
         val f = line.split('\u001f')
         if (f[0] == "L" && f.size == 3) f[1].toIntOrNull()?.let { locations += Location(it, f[2]) }
-        if (f[0] != "C" || f.size != 22) continue
+        if (f[0] != "C" || f.size != 24) continue
         val n = (1..18).map { f[it].toIntOrNull() ?: Int.MIN_VALUE }
         if (n.any { it == Int.MIN_VALUE }) continue
         fun i(k: Int) = n[k - 1]
         channels += Channel(
             i(1), i(2), i(3), i(4), i(5), i(6), i(7) != 0, i(8) != 0, i(9), i(10), i(11) != 0,
-            if (i(12) != 0) i(13) else null, if (i(14) != 0) i(15) else null, i(16), i(17) != 0, i(18), f[19], f[20], f[21],
+            if (i(12) != 0) i(13) else null, if (i(14) != 0) i(15) else null, i(16), i(17) != 0, i(18), f[19], f[20], f[21], f[22], f[23].split('\u001e').filter { it.isNotEmpty() },
         )
     }
     return Snapshot(locations, channels)

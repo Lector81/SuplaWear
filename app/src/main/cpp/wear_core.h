@@ -19,6 +19,9 @@ class WearCore {
   SuplaProto proto;
 
  private:
+  bool hidden(int32_t id) const;
+  std::string usage(const SuplaChannel &c) const;
+  std::string details(const SuplaChannel &c) const;
   static int rd(void *buf, int n, void *ctx);
   static int wr(const void *buf, int n, void *ctx);
   std::deque<uint8_t> in_;

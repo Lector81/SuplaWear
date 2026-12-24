@@ -1,7 +1,7 @@
 # Supla Wear
 
-Klient SUPLA na zegarki z Wear OS 3 lub nowszym (Galaxy Watch4 i nowsze). Pokazuje wszystkie kanały, do których zegarek ma uprawnienia w SUPLA Cloud,
-pogrupowane według lokalizacji. Dotknięcie kanału otwiera jego stronę ze sterowaniem.
+Klient SUPLA na zegarki z Wear OS 3 lub nowszym (Galaxy Watch4 i nowsze). Pokazuje kanały, do których zegarek ma uprawnienia w SUPLA Cloud,
+pogrupowane według lokalizacji. Kanały przypisane do innych, na przykład czujnik bramy albo licznik przekaźnika, widać przy kanale głównym. Dotknięcie kanału otwiera jego stronę ze sterowaniem.
 
 > **Status:** pierwsza wersja. Rdzeń i układ listy mają testy automatyczne; działanie na prawdziwym zegarku czeka na sprawdzenie.
 
