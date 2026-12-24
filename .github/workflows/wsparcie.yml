@@ -1,0 +1,23 @@
+name: Wsparcie w opisach wydan
+# Dopisuje .github/wsparcie.md do wydan, ktore jeszcze go nie maja. Tylko recznie: Actions -> Run workflow.
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  opisy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dopisz do starych wydan
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          R="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$R" --paginate -q '.[] | "\(.id) \(.tag_name)"' > lista.txt
+          while read -r id tag; do
+            gh api "$R/$id" -q .body > opis.md
+            if grep -q "buycoffee.to/lector" opis.md; then echo "$tag: juz jest"; continue; fi
+            cat .github/wsparcie.md >> opis.md
+            jq -Rs '{body: .}' opis.md > opis.json
+            gh api -X PATCH "$R/$id" --input opis.json --silent < /dev/null
+            echo "$tag: dopisane"
+          done < lista.txt
