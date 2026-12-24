@@ -96,4 +96,5 @@ jobs:
           if gh release view "v$W" >/dev/null 2>&1; then echo "Wydanie v$W juz jest."; exit 0; fi
           awk -v w="$W" '/^## /{p=($2==w);next} p' ZMIANY.md > opis.md
           grep -q '[^[:space:]]' opis.md || { echo "::error::Brak opisu wersji $W w ZMIANY.md"; exit 1; }
+          cat .github/wsparcie.md >> opis.md
           gh release create "v$W" SuplaWear.apk --target "$GITHUB_SHA" --title "Supla Wear $W" --notes-file opis.md
