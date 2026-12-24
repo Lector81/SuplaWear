@@ -1,7 +1,17 @@
 # Supla Wear
 
-Klient SUPLA na zegarki z Wear OS 3 lub nowszym (Galaxy Watch4 i nowsze). Pokazuje kanały, do których zegarek ma uprawnienia w SUPLA Cloud,
-pogrupowane według lokalizacji. Dotknięcie kanału otwiera jego stronę ze sterowaniem.
+Steruj domem prosto z nadgarstka. **Supla Wear** to nieoficjalny klient [SUPLA](https://www.supla.org) na zegarki z Wear OS 3 lub nowszym,
+na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem SUPLA, bez aplikacji pośredniczącej na telefonie.
+
+**[Pobierz najnowszą wersję](https://github.com/Lector81/SuplaWear/releases/latest)** · [Instalacja](#instalacja-krok-po-kroku) · [Problemy](#gdy-coś-nie-działa) · [Wesprzyj projekt](#wesprzyj-projekt)
+
+## Co potrafi
+
+- **Wszystkie Twoje kanały** z uprawnień w SUPLA Cloud, pogrupowane według lokalizacji, w wybranej przez Ciebie kolejności.
+- **Sterowanie** bramami, furtkami, światłem, ściemniaczami, roletami, zaworami i termostatami.
+- **Podgląd** temperatury, zużycia energii i wody oraz stanu czujników.
+- **Bezpieczne bramy:** otwarcie wymaga przytrzymania przycisku, więc przypadkowe dotknięcie nic nie zrobi.
+- **Kafelek** z szybkim przejściem do czterech pierwszych kanałów.
 
 > **Status:** wczesna wersja do testów. Uwagi i błędy zgłaszaj w [Issues](https://github.com/Lector81/SuplaWear/issues). Podaj model zegarka
 > i treść komunikatu, a na zdjęciach zasłoń swój e-mail i adres serwera.
@@ -75,6 +85,15 @@ Pobierz nowy plik, włącz debugowanie bezprzewodowe i powtórz `adb connect` or
 | „Nie znaleziono serwera dla tego adresu” | Sprawdź e-mail. Jeśli jest dobry, wpisz serwer ręcznie. |
 | Brak kanałów | Przypisz zegarkowi identyfikator dostępu w SUPLA Cloud i sprawdź jego lokalizacje. |
 | Kafelek prosi o otwarcie aplikacji | Otwórz aplikację, poczekaj na listę kanałów i ją zamknij. |
+
+## Wesprzyj projekt
+
+Supla Wear jest darmowa i rozwijam ją po godzinach. Jeśli Ci się przydaje, możesz postawić mi kawę:
+
+- [buycoffee.to/lector](https://buycoffee.to/lector)
+- [PayPal](https://www.paypal.com/paypalme/Lector)
+
+Wpłata jest dobrowolna i niczego nie odblokowuje, wszystkie funkcje są dostępne dla każdego. Pomaga też zgłoszenie błędu albo gwiazdka na GitHubie. Dziękuję!
 
 ## Dla programistów
 
