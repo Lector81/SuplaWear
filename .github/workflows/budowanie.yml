@@ -93,7 +93,7 @@ jobs:
         shell: cmd
         run: |
           powershell -Command "Expand-Archive SuplaWear-instalator-Windows.zip 'C:\Moje pliki\instalator'"
-          (echo.& echo 127.0.0.1:9& echo 123456& echo N& echo.) > odp.txt
+          (echo.& echo 127.0.0.1:40009& echo 123456& echo N& echo.) > odp.txt
           call "C:\Moje pliki\instalator\Instaluj.bat" -Czekaj 2 < odp.txt > ekran.txt 2>&1
           echo kod %ERRORLEVEL% >> ekran.txt
           "%LOCALAPPDATA%\SuplaWear\platform-tools\adb.exe" version >> ekran.txt
@@ -102,7 +102,7 @@ jobs:
         shell: bash
         run: |
           cat ekran.txt
-          for t in "Naciśnij Enter" "Pobieram najnowszą" "Parowanie się nie udało" "Nie połączono z zegarkiem" "kod 1" "Android Debug Bridge"; do
+          for t in "Zanim zaczniesz" "Pobieram najnowszą" "Parowanie się nie udało" "Nie połączono z zegarkiem" "kod 1" "Android Debug Bridge"; do
             grep -qF "$t" ekran.txt || { echo "::error::Brak na ekranie: $t"; exit 1; }
           done
           ! grep -qF "użyję wersji dołączonej" ekran.txt

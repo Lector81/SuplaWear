@@ -2,6 +2,11 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.3.2
+
+- Instalator dla Windows (`SuplaWear-instalator-Windows.zip`): rozpakuj, uruchom `Instaluj.bat`, przepisz kod z zegarka. Program `adb` i najnowszą wersję aplikacji pobiera sam. Uruchomiony ponownie aktualizuje aplikację.
+- Sama aplikacja się nie zmieniła. Plik `SuplaWear.apk` do ręcznej instalacji jest nadal dostępny osobno.
+
 ## 0.3.1
 
 - Poprawka: jeden z przypisanych kanałów, na przykład czujnik otwarcia bramy, nadal miał osobną pozycję na liście. Aplikacja gubiła pierwsze powiązanie z listy przysłanej przez serwer.

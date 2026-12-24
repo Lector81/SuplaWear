@@ -25,43 +25,29 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 ### 1. Przygotuj
 
 - zegarek z Wear OS 3 lub nowszym
-- komputer w tej samej sieci Wi-Fi co zegarek
-- program `adb` na komputerze: pobierz [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) i rozpakuj
+- komputer w tej samej sieci Wi-Fi co zegarek (kabel nie jest potrzebny)
 
-### 2. Pobierz aplikację
+Na Macu i Linuksie przejdź kroki 1 i 2, a potem [zainstaluj ręcznie](#instalacja-ręczna).
 
-Pobierz [SuplaWear.apk](https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear.apk) i zapisz w folderze z programem `adb`.
-Starsze wersje i opis zmian są w [wydaniach](https://github.com/Lector81/SuplaWear/releases).
-
-### 3. Włącz debugowanie na zegarku
+### 2. Włącz debugowanie na zegarku
 
 1. Otwórz **Ustawienia → Informacje o zegarku → Oprogramowanie** i kilka razy dotknij wersji oprogramowania, aż pojawi się informacja o trybie programisty.
 2. Wróć do **Ustawień**, otwórz **Opcje programisty** i włącz **Debugowanie ADB**, a potem **Debugowanie bezprzewodowe**.
 
-### 4. Zainstaluj
+### 3. Uruchom instalator (Windows)
 
-1. Na komputerze otwórz wiersz poleceń w folderze z `adb` i `SuplaWear.apk`. W PowerShell pisz `.\adb` zamiast `adb`.
-2. Na zegarku, w **Debugowaniu bezprzewodowym**, wybierz **Paruj nowe urządzenie**. Wpisz pokazany adres z portem, a po pytaniu kod:
-   ```
-   adb pair ADRES:PORT
-   ```
-3. Wróć na główny ekran debugowania bezprzewodowego. Jest tam ten sam adres, ale **inny port**:
-   ```
-   adb connect ADRES:PORT
-   ```
-4. Zainstaluj aplikację:
-   ```
-   adb install -r SuplaWear.apk
-   ```
-5. Wyłącz na zegarku debugowanie bezprzewodowe, bo zużywa baterię.
+1. Pobierz [SuplaWear-instalator-Windows.zip](https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear-instalator-Windows.zip) i **rozpakuj go** do folderu.
+2. Uruchom **Instaluj.bat**. Jeśli Windows ostrzeże o nieznanym wydawcy, wybierz **Więcej informacji → Uruchom mimo to**. To zwykły skrypt, możesz [zajrzeć do środka](instalator/instaluj.ps1).
+3. Na zegarku, w **Debugowaniu bezprzewodowym**, wybierz **Paruj nowe urządzenie** i przepisz do instalatora kod. Jeśli instalator o to poprosi, przepisz też adres.
+4. Po instalacji wyłącz na zegarku debugowanie bezprzewodowe, bo zużywa baterię.
 
-### 5. Połącz z SUPLA
+### 4. Połącz z SUPLA
 
 1. W SUPLA Cloud na stronie **Smartfony** włącz dodawanie nowych smartfonów.
 2. Na zegarku otwórz **Supla Wear → Połączenie → E-mail konta** i wpisz adres swojego konta. Pole **Serwer** zostaw puste, znajdzie się sam. Wpisz go tylko, gdy masz własny serwer.
 3. W SUPLA Cloud przypisz zegarkowi **identyfikator dostępu**. On decyduje, które lokalizacje i kanały widać.
 
-### 6. Dodaj kafelek (nieobowiązkowo)
+### 5. Dodaj kafelek (nieobowiązkowo)
 
 1. Otwórz raz aplikację, żeby wczytała kanały.
 2. Na tarczy zegarka przesuń palcem w lewo do końca kafelków, wybierz dodawanie i znajdź **SUPLA: kanały**.
@@ -78,12 +64,35 @@ Które to kanały, zależy od kolejności ustawionej w aplikacji.
 
 ## Aktualizacja
 
-Pobierz nowy plik, włącz debugowanie bezprzewodowe i powtórz `adb connect` oraz `adb install -r SuplaWear.apk`. Ustawienia zostają.
+Włącz na zegarku debugowanie bezprzewodowe i uruchom instalator ponownie. Sam pobierze najnowszą wersję, a ustawienia aplikacji zostaną.
+Przy ręcznej instalacji pobierz nowy plik APK i powtórz `adb connect` oraz `adb install -r SuplaWear.apk`.
+
+## Instalacja ręczna
+
+Dla tych, którzy wolą sami użyć `adb`, oraz dla użytkowników Maca i Linuksa.
+
+1. Pobierz [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (program `adb`) i rozpakuj.
+2. Pobierz [SuplaWear.apk](https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear.apk) do tego samego folderu i otwórz w nim wiersz poleceń. W PowerShell pisz `.\adb` zamiast `adb`, na Macu i Linuksie `./adb`.
+3. Na zegarku, w **Debugowaniu bezprzewodowym**, wybierz **Paruj nowe urządzenie**. Wpisz pokazany adres z portem, a po pytaniu kod:
+   ```
+   adb pair ADRES:PORT
+   ```
+4. Wróć na główny ekran debugowania bezprzewodowego. Jest tam ten sam adres, ale **inny port**:
+   ```
+   adb connect ADRES:PORT
+   ```
+5. Zainstaluj aplikację i wyłącz na zegarku debugowanie bezprzewodowe:
+   ```
+   adb install -r SuplaWear.apk
+   ```
+
+Starsze wersje i opis zmian są w [wydaniach](https://github.com/Lector81/SuplaWear/releases).
 
 ## Gdy coś nie działa
 
 | Objaw | Co zrobić |
 |---|---|
+| Instalator nie znajduje zegarka | Sprawdź, czy zegarek i komputer są w tej samej sieci Wi-Fi (nie w sieci dla gości) i czy VPN jest wyłączony. Przepisz adres ręcznie, gdy o niego zapyta. |
 | `adb connect` się nie udaje | Sprawdź port na głównym ekranie debugowania bezprzewodowego. Jest inny niż przy parowaniu i zmienia się po ponownym włączeniu. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Usuń starą wersję: `adb uninstall pl.lector.suplawear`, potem zainstaluj nową i ustaw połączenie od nowa. |
 | „Nie znaleziono serwera dla tego adresu” | Sprawdź e-mail. Jeśli jest dobry, wpisz serwer ręcznie. |
