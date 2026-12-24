@@ -58,4 +58,4 @@ adb shell dumpsys activity activities | grep -m 3 -i "resumed" | tee -a ekrany/k
 kill $S
 cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
-! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt
+! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt

@@ -2,6 +2,11 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.3.0
+
+- Kafelek **SUPLA: kanały**: cztery pierwsze kanały, którymi można sterować, w kolejności ustawionej w aplikacji. Dotknięcie otwiera stronę kanału. Bramy nadal wymagają przytrzymania.
+- Instrukcja ułożona po kolei: instalacja, połączenie z SUPLA, kafelek, najczęstsze problemy.
+
 ## 0.2.0
 
 - Kanały przypisane w SUPLA do innego kanału nie są już pokazywane osobno: czujniki bram i rolet, termometry i pompy termostatów, liczniki przekaźników. Zostają na liście, gdy zegarek nie widzi kanału głównego.
