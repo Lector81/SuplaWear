@@ -1,5 +1,7 @@
 # Supla Wear
 
+![Supla Wear: brama, lista kanałów i termostat na zegarku](grafiki/baner.png)
+
 Steruj domem prosto z nadgarstka. **Supla Wear** to nieoficjalny klient [SUPLA](https://www.supla.org) na zegarki z Wear OS 3 lub nowszym,
 na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem SUPLA, bez aplikacji pośredniczącej na telefonie.
 
@@ -12,6 +14,8 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 - **Podgląd** temperatury, zużycia energii i wody oraz stanu czujników.
 - **Bezpieczne bramy:** otwarcie wymaga przytrzymania przycisku, więc przypadkowe dotknięcie nic nie zrobi.
 - **Kafelek** z szybkim przejściem do czterech pierwszych kanałów.
+
+![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat i własna kolejność](grafiki/ekrany.png)
 
 > **Status:** wczesna wersja do testów. Uwagi i błędy zgłaszaj w [Issues](https://github.com/Lector81/SuplaWear/issues). Podaj model zegarka
 > i treść komunikatu, a na zdjęciach zasłoń swój e-mail i adres serwera.
