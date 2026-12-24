@@ -2,6 +2,10 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.3.1
+
+- Poprawka: jeden z przypisanych kanałów, na przykład czujnik otwarcia bramy, nadal miał osobną pozycję na liście. Aplikacja gubiła pierwsze powiązanie z listy przysłanej przez serwer.
+
 ## 0.3.0
 
 - Kafelek **SUPLA: kanały**: cztery pierwsze kanały, którymi można sterować, w kolejności ustawionej w aplikacji. Dotknięcie otwiera stronę kanału. Bramy nadal wymagają przytrzymania.

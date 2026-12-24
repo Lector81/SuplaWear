@@ -44,10 +44,11 @@ static void lampMeter(TSuplaChannelValue_B &v) {      // przekaznik z licznikiem
   memcpy(v.sub_value, &e, sizeof(e)); v.sub_value_type = SUBV_TYPE_ELECTRICITY_MEASUREMENTS;
 }
 struct Rel { int id, parent, type; };
-static void sendRelations(std::initializer_list<Rel> l, bool last) {
+static void sendRelations(std::initializer_list<Rel> l, bool first, bool last) {   // EOL jak w supla-server: bit 2 = poczatek listy, bit 1 = koniec
   auto *p = (TSC_SuplaChannelRelationPack *)calloc(1, sizeof(TSC_SuplaChannelRelationPack));
   for (const Rel &r : l) { auto &i = p->items[p->count++]; i.Id = r.id; i.ParentId = r.parent; i.Type = r.type; }
-  if (last) p->items[p->count - 1].EOL = 1; else p->total_left = 1;
+  if (first) p->items[0].EOL |= 2;
+  if (last) p->items[p->count - 1].EOL |= 1; else p->total_left = 1;
   srpc_sc_async_channel_relation_pack_update(srv, p); free(p);
 }
 static void sendExtended(bool broken = false) {      // sklejane jak w supla-server: naglowek i tylko wykorzystana czesc danych
@@ -107,8 +108,8 @@ static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *,
     else if (chPart * SUPLA_CHANNELPACK_MAXCOUNT < TOTAL) sendChannels(chPart++);
     else if (chPart < 100) {
       chPart = 100;
-      sendRelations({{102, 101, 4}, {106, 100, 1}, {109, 111, 3}, {110, 108, 3}, {112, 101, 22}, {113, 101, 20}}, false);
-      sendRelations({{114, 101, 5}, {115, 999, 4}, {117, 107, 0}, {104, 107, 0}, {105, 104, 0}, {0, 0, 0}}, true);   // 115: kanal glowny niedostepny, 105: glowny bez funkcji
+      sendRelations({{106, 100, 1}, {102, 101, 4}, {109, 111, 3}, {110, 108, 3}, {112, 101, 22}, {113, 101, 20}}, true, false);
+      sendRelations({{114, 101, 5}, {115, 999, 4}, {117, 107, 0}, {104, 107, 0}, {105, 104, 0}, {0, 0, 0}}, false, true);   // 115: kanal glowny niedostepny, 105: glowny bez funkcji
       sendExtended();
     }
   } else if (rd.call_id == SUPLA_CS_CALL_EXECUTE_ACTION) {
@@ -204,7 +205,7 @@ int main(int argc, char **argv) {
   srpc_sc_async_channel_value_update_b(srv, &v); pump(c);
   say("zmiana stanu na zywo", c.proto.changeCounter() > before && row(c, "100")[21] == "Otwarta");
   sendExtended(true); pump(c); say("uszkodzona paczka pomiarow nic nie psuje", row(c, "111")[23] == e[23]);
-  sendRelations({{102, 101, 4}, {0, 0, 0}}, true); pump(c);
+  sendRelations({{102, 101, 4}, {0, 0, 0}}, true, true); pump(c);
   say("po usunieciu powiazan w SUPLA kanaly wracaja na liste", row(c, "109")[1] == "109" && row(c, "106")[1] == "106" && row(c, "102")[1].empty() && row(c, "101")[23].empty());
   pump(c, 200000); say("ping", pings >= 1);
 

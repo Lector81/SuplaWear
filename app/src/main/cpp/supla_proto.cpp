@@ -256,12 +256,13 @@ void SuplaProto::onCall() {
       TSC_SuplaChannelRelationPack *p = rd.data.sc_channel_relation_pack;
       for (int i = 0; p && i < p->count && i < SUPLA_CHANNEL_RELATION_PACK_MAXCOUNT; i++) {
         const TSC_SuplaChannelRelation &r = p->items[i];
-        if (relNew_) {                                   // serwer po zmianie przysyla cala liste jeszcze raz
+        // Pole EOL to dwa znaczniki: 2 = poczatek listy, 1 = koniec. Po zmianie serwer przysyla cala liste jeszcze raz.
+        if (relNew_ || (r.EOL & 2)) {
           rel_.clear();
           for (SuplaChannel &c : ch_) c.thermoId = 0;
         }
-        relNew_ = r.EOL != 0;
-        if (r.EOL) relDone_ = true;
+        relNew_ = (r.EOL & 1) != 0;
+        if (r.EOL & 1) relDone_ = true;
         changes_++;
         if (!r.Id || !r.ParentId || r.Id == r.ParentId) continue;      // (0, 0) = pusta lista
         rel_.push_back({r.Id, r.ParentId, r.Type});
