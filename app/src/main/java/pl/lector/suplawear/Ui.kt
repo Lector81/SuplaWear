@@ -58,6 +58,7 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.input.RemoteInputIntentHelper
 import androidx.wear.input.wearableExtender
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 private val Green = Color(0xFF2BD453)
@@ -66,7 +67,7 @@ private val Card = Color(0xFF1C2421)
 private val Red = Color(0xFFFF5A4F)
 private val Orange = Color(0xFFFF9F2E)
 private val StateColors = listOf(Grey, Green, Red, Orange, Color(0xFFFFD23C), Color(0xFF58CCFF))
-private val Icons = intArrayOf(
+internal val Icons = intArrayOf(
     R.drawable.ic_ch_0, R.drawable.ic_ch_1, R.drawable.ic_ch_2, R.drawable.ic_ch_3, R.drawable.ic_ch_4, R.drawable.ic_ch_5, R.drawable.ic_ch_6, R.drawable.ic_ch_7,
     R.drawable.ic_ch_8, R.drawable.ic_ch_9, R.drawable.ic_ch_10, R.drawable.ic_ch_11, R.drawable.ic_ch_12, R.drawable.ic_ch_13, R.drawable.ic_ch_14, R.drawable.ic_ch_15,
     R.drawable.ic_ch_16, R.drawable.ic_ch_17, R.drawable.ic_ch_18, R.drawable.ic_ch_19, R.drawable.ic_ch_20, R.drawable.ic_ch_21,
@@ -74,7 +75,7 @@ private val Icons = intArrayOf(
 private fun Channel.tint() = if (!online) Grey else StateColors.getOrElse(color) { Grey }
 
 @Composable
-fun App(supla: Supla, demo: String?) {
+fun App(supla: Supla, demo: String?, open: MutableStateFlow<Int?>) {
     MaterialTheme(colors = Colors(primary = Green, onPrimary = Color.Black, secondary = Green, surface = Card, background = Color.Black, error = Red)) {
         val nav = rememberSwipeDismissableNavController()
         SwipeDismissableNavHost(nav, startDestination = "list") {
@@ -87,6 +88,8 @@ fun App(supla: Supla, demo: String?) {
             composable("order/channels/{loc}") { e -> OrderChannels(supla, e.arguments?.getString("loc")?.toIntOrNull() ?: 0) }
         }
         LaunchedEffect(demo) { if (demo != null && demo != "list") nav.navigate(demo) }
+        // Kanal wybrany na kafelku; przesuniecie w bok wraca z niego do listy
+        LaunchedEffect(open) { open.collect { id -> if (id != null) { open.value = null; nav.popBackStack("list", false); nav.navigate("channel/$id") } } }
     }
 }
 

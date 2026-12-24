@@ -39,4 +39,11 @@ class ModelTest {
         assertEquals("svr1.supla.org", cleanServer(" https://SVR1.supla.org:2016/x "))
         assertEquals("ja@dom.pl", cleanEmail("ja@ dom.pl "))
     }
+    @Test fun tile() {
+        val x = sections(snap, listOf(1)) { emptyList() }
+        assertEquals(listOf(12, 11, 10, 14), tileChannels(x).map { it.id })                         // bez czujnikow
+        assertEquals(listOf(12, 11), tileChannels(x, 2).map { it.id })
+        assertEquals(tileIcon(0), tileIcon(2))
+        assertEquals(15, tileIcon(15))
+    }
 }

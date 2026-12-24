@@ -49,6 +49,12 @@ sleep 6; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
 adb shell input tap 190 300; sleep 3; adb exec-out screencap -p > ekrany/21_polaczony_kanal.png
 adb shell input tap 100 232; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
 adb shell input keyevent KEYCODE_HOME; sleep 3
+# Kafelek z kanalami zapisanymi po polaczeniu; dotkniecie otwiera strone kanalu
+adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component pl.lector.suplawear/.ChannelsTile | tee ekrany/kafelek.txt; sleep 5
+adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0 | tee -a ekrany/kafelek.txt; sleep 6
+adb exec-out screencap -p > ekrany/30_kafelek.png
+adb shell input tap 120 130; sleep 5; adb exec-out screencap -p > ekrany/31_kanal_z_kafelka.png
+adb shell dumpsys activity activities | grep -m 3 -i "resumed" | tee -a ekrany/kafelek.txt
 kill $S
 cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt

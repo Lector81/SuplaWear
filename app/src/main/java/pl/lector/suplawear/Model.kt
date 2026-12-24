@@ -75,6 +75,12 @@ fun sections(s: Snapshot, locationOrder: List<Int>, channelOrder: (Int) -> List<
         .map { l -> Section(l, ordered(by.getValue(l.id), channelOrder(l.id), { it.id }, defaultChannels)) }
 }
 
+/** Kafelek: pierwsze kanaly, ktorymi da sie sterowac, w kolejnosci z aplikacji */
+fun tileChannels(s: List<Section>, max: Int = 4): List<Channel> = s.flatMap { it.channels }.filter { it.kind != Kind.READONLY }.take(max)
+
+/** Ikona rodzaju kanalu bez jego stanu (numery z icons.h): kafelek nie zna biezacego stanu */
+fun tileIcon(icon: Int): Int = when (icon) { in 0..2 -> 0; in 3..5 -> 3; 6, 7 -> 6; 8, 9 -> 9; in 11..13 -> 11; else -> icon.coerceIn(0, 21) }
+
 fun <T> List<T>.moved(from: Int, by: Int): List<T> {
     val to = from + by
     if (from !in indices || to !in indices) return this
