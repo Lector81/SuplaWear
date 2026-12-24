@@ -103,8 +103,9 @@ static void measurements(std::string &r, const SuplaMeter *m) {
   };
   if (m->hasPower) line(r, fabs(m->power) >= 10000 ? "Moc " + number(m->power / 1000, 2) + " kW" : "Moc " + number(m->power, fabs(m->power) < 10 ? 1 : 0) + " W");
   std::string v = m->hasVolt ? phases(m->volt, 0, "V") : "", a = m->hasAmp ? phases(m->amp, 2, "A") : "";
-  line(r, v);
-  line(r, a);
+  bool single = v.find('/') == std::string::npos && a.find('/') == std::string::npos;
+  if (single && !v.empty() && !a.empty()) line(r, v + ", " + a);
+  else { line(r, v); line(r, a); }
 }
 
 std::string WearCore::details(const SuplaChannel &c) const {

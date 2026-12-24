@@ -78,7 +78,11 @@ const char *chanFuncName(int f) {
     case SUPLA_CHANNELFNC_OPENINGSENSOR_ROLLERSHUTTER:
     case SUPLA_CHANNELFNC_OPENINGSENSOR_ROOFWINDOW:
     case SUPLA_CHANNELFNC_OPENINGSENSOR_WINDOW: return "Czujnik otwarcia";
-    case SUPLA_CHANNELFNC_ELECTRICITY_METER: return "Licznik energii";
+    case SUPLA_CHANNELFNC_ELECTRICITY_METER:
+    case SUPLA_CHANNELFNC_IC_ELECTRICITY_METER: return "Licznik energii";
+    case SUPLA_CHANNELFNC_IC_GAS_METER: return "Gazomierz";
+    case SUPLA_CHANNELFNC_IC_WATER_METER: return "Wodomierz";
+    case SUPLA_CHANNELFNC_IC_HEAT_METER: return "Licznik ciepła";
     default: return "Kanał";
   }
 }

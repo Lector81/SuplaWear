@@ -203,7 +203,7 @@ private fun ChannelScreen(supla: Supla, id: Int) {
         // Kanaly przypisane do tego: licznik przekaznika, dodatkowy termometr i pompa termostatu
         if (c.online && c.usage.isNotEmpty()) item { Text(c.usage, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = StateColors[5]) }
         if (c.online && c.details.isNotEmpty()) item {
-            Text(c.details.joinToString(" · "), Modifier.fillMaxWidth().padding(horizontal = 14.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Grey)
+            Text(c.details.joinToString("\n"), Modifier.fillMaxWidth().padding(horizontal = 14.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Grey)
         }
     }
 }

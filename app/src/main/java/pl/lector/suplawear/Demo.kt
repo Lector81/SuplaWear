@@ -18,7 +18,7 @@ fun demoData(): Snapshot {
             c(8, 3, Kind.VALVE, 14, 3, "Podlewanie", "Zawór", "Zamknięty"),
             c(9, 3, Kind.READONLY, 16, 5, "Na zewnątrz", "Termometr", "-2,5 °C", temp = -25),
             c(10, 3, Kind.SWITCH, 10, 0, "Pompa", "Pompa", "Offline", online = false),
-            c(11, 2, Kind.SWITCH, 10, 4, "Pralka", "Gniazdko", "Włączone", on = true, usage = "125,4 kWh", details = listOf("Moc 850 W", "231 V", "3,68 A")),
+            c(11, 2, Kind.SWITCH, 10, 4, "Pralka", "Gniazdko", "Włączone", on = true, usage = "125,4 kWh", details = listOf("Moc 850 W", "231 V, 3,68 A")),
         ),
     )
 }

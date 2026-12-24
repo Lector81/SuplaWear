@@ -16,7 +16,7 @@ class ModelTest {
         assertEquals("20,8°C, zad. 21,5°", h.summary)
         assertEquals(listOf("Podłoga: 27,5 °C", "Pompa pracuje"), h.details)
         val m = s(row(10, 1, 3, "Lampa").dropLast(1) + "125,4 kWh|Moc 850 W").channels[0]
-        assertEquals("Wyłączone, 125,4 kWh", m.summary)
+        assertEquals("Wył. 125,4 kWh", m.summary)
         assertEquals(listOf("Moc 850 W"), m.details)
         assertEquals("Wyłączone", snap.channels[0].summary)
         assertEquals(0, snap.channels[0].details.size)

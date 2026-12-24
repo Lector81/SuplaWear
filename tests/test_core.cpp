@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
   bool gone = true; for (const char *id : {"102", "106", "109", "110", "112", "114", "117"}) gone &= row(c, id)[1].empty();
   say("przypisane kanaly nie maja wlasnej pozycji", gone);
   say("zostaja: termostat podrzedny, czujnik niedostepnego kanalu i kanalu bez funkcji", row(c, "113")[1] == "113" && row(c, "115")[1] == "115" && row(c, "105")[1] == "105");
-  auto e = row(c, "111"); say("przekaznik z licznikiem energii i pomiarami", e[21] == "Wyłączone" && e[22] == "125,4 kWh" && e[23] == "Moc 850 W\x1e" "231 V\x1e" "3,68 A");
+  auto e = row(c, "111"); say("przekaznik z licznikiem energii i pomiarami", e[21] == "Wyłączone" && e[22] == "125,4 kWh" && e[23] == "Moc 850 W\x1e" "231 V, 3,68 A");
   say("przekaznik z wodomierzem, jednostka z SUPLA", row(c, "108")[22] == "1234,6 hl" && row(c, "116")[21] == "5,25 m³" && row(c, "107")[22].empty() && row(c, "107")[23].empty());
   say("termostat: podloga i pompa", row(c, "101")[23] == "Pompa pracuje\x1e" "Podłoga: 27,5 °C");
   auto b = row(c, "100"); say("brama: lokalizacja, rodzaj, zamknieta", b[2] == "10" && b[4] == "1" && b[9] == "1" && b[19] == "Brama" && b[21] == "Zamknięta");

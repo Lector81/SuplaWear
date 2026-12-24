@@ -25,7 +25,7 @@ data class Channel(
         !online -> "Offline"
         kind == Kind.HVAC -> listOfNotNull(temp10?.let { tempText(it) + "°C" }, set10?.takeIf { mode != 0 }?.let { "zad. " + setText(it) }, state.takeIf { temp10 == null || mode == 0 })
             .joinToString(", ")
-        usage.isNotEmpty() -> "$state, $usage"
+        usage.isNotEmpty() -> (if (on) "Wł. " else "Wył. ") + usage          // pelne slowo nie miesci sie obok liczby
         else -> state
     }
     fun setText(v: Int) = if (dual) tempText(v) + "-" + tempText(v + setTo10 - (set10 ?: 0)) + "°" else tempText(v) + "°"
