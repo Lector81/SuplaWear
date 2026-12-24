@@ -58,4 +58,6 @@ adb shell dumpsys activity activities | grep -m 3 -i "resumed" | tee -a ekrany/k
 kill $S
 cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
-! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt
+# Instalator dla Windows na emulatorze zegarka: ma rozpoznac zegarek i wgrac aplikacje
+echo | pwsh -NoProfile -File instalator/instaluj.ps1 -Adb "$(command -v adb)" -Apk SuplaWear.apk -Port 5037 | tee ekrany/instalator.txt
+grep -q "Gotowe!" ekrany/instalator.txt && ! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt

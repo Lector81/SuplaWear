@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tests/uruchom.sh
+      - run: tests/instalator.sh
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -78,9 +79,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: telefon, path: "telefon_*.png" }
+  instalator:
+    needs: apk
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: SuplaWear }
+      - name: Paczka ZIP
+        shell: powershell
+        run: Compress-Archive instalator\Instaluj.bat, instalator\instaluj.ps1, instalator\CZYTAJ.txt, SuplaWear.apk SuplaWear-instalator-Windows.zip
+      - name: Proba z rozpakowanej paczki, bez zegarka
+        shell: cmd
+        run: |
+          powershell -Command "Expand-Archive SuplaWear-instalator-Windows.zip 'C:\Moje pliki\instalator'"
+          (echo.& echo 127.0.0.1:9& echo 123456& echo N& echo.) > odp.txt
+          call "C:\Moje pliki\instalator\Instaluj.bat" -Czekaj 2 < odp.txt > ekran.txt 2>&1
+          echo kod %ERRORLEVEL% >> ekran.txt
+          "%LOCALAPPDATA%\SuplaWear\platform-tools\adb.exe" version >> ekran.txt
+          exit /b 0
+      - name: Wynik proby
+        shell: bash
+        run: |
+          cat ekran.txt
+          for t in "Naciśnij Enter" "Pobieram najnowszą" "Parowanie się nie udało" "Nie połączono z zegarkiem" "kod 1" "Android Debug Bridge"; do
+            grep -qF "$t" ekran.txt || { echo "::error::Brak na ekranie: $t"; exit 1; }
+          done
+          ! grep -qF "użyję wersji dołączonej" ekran.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: instalator, path: SuplaWear-instalator-Windows.zip }
   # Nowy numer versionName = nowe wydanie; tylko po udanych testach i ze stalym podpisem
   wydanie:
-    needs: [apk, ekrany, telefon]
+    needs: [apk, ekrany, telefon, instalator]
     if: github.ref == 'refs/heads/main' && needs.apk.outputs.staly == 'tak'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -88,6 +118,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: SuplaWear }
+      - uses: actions/download-artifact@v4
+        with: { name: instalator }
       - name: Wydanie, jesli tego numeru jeszcze nie ma
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -97,4 +129,4 @@ jobs:
           awk -v w="$W" '/^## /{p=($2==w);next} p' ZMIANY.md > opis.md
           grep -q '[^[:space:]]' opis.md || { echo "::error::Brak opisu wersji $W w ZMIANY.md"; exit 1; }
           cat .github/wsparcie.md >> opis.md
-          gh release create "v$W" SuplaWear.apk --target "$GITHUB_SHA" --title "Supla Wear $W" --notes-file opis.md
+          gh release create "v$W" SuplaWear.apk SuplaWear-instalator-Windows.zip --target "$GITHUB_SHA" --title "Supla Wear $W" --notes-file opis.md
