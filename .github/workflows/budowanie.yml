@@ -90,20 +90,22 @@ jobs:
         shell: powershell
         run: Compress-Archive instalator\Instaluj.bat, instalator\instaluj.ps1, instalator\CZYTAJ.txt, SuplaWear.apk SuplaWear-instalator-Windows.zip
       - name: Proba z rozpakowanej paczki, bez zegarka
-        shell: cmd
+        shell: powershell
         run: |
-          powershell -Command "Expand-Archive SuplaWear-instalator-Windows.zip 'C:\Moje pliki\instalator'"
-          (echo.& echo 127.0.0.1:40009& echo 123456& echo N& echo.) > odp.txt
-          call "C:\Moje pliki\instalator\Instaluj.bat" -Czekaj 2 < odp.txt > ekran.txt 2>&1
-          echo kod %ERRORLEVEL% >> ekran.txt
-          "%LOCALAPPDATA%\SuplaWear\platform-tools\adb.exe" version >> ekran.txt
-          exit /b 0
+          Expand-Archive SuplaWear-instalator-Windows.zip 'C:\Moje pliki\instalator'
+          Set-Content odp.txt '', '127.0.0.1:40009', '123456', 'N', '' -Encoding Ascii
+          $p = Start-Process cmd '/c ""C:\Moje pliki\instalator\Instaluj.bat" -Czekaj 2"' -NoNewWindow -PassThru -RedirectStandardInput odp.txt -RedirectStandardOutput ekran.txt
+          $null = $p.Handle
+          if (-not $p.WaitForExit(240000)) { 'przekroczony czas' }
+          "kod $($p.ExitCode)" | Set-Content wynik.txt -Encoding Ascii
+          "dzialajace adb: $(@(Get-Process adb -ErrorAction SilentlyContinue).Count)" | Add-Content wynik.txt -Encoding Ascii
+          & "$env:LOCALAPPDATA\SuplaWear\platform-tools\adb.exe" version | Add-Content wynik.txt -Encoding Ascii
       - name: Wynik proby
         shell: bash
         run: |
-          cat ekran.txt
-          for t in "Zanim zaczniesz" "Pobieram najnowszą" "Parowanie się nie udało" "Nie połączono z zegarkiem" "kod 1" "Android Debug Bridge"; do
-            grep -qF "$t" ekran.txt || { echo "::error::Brak na ekranie: $t"; exit 1; }
+          cat ekran.txt wynik.txt | tee razem.txt
+          for t in "Zanim zaczniesz" "Pobieram najnowszą" "Parowanie się nie udało" "Nie połączono z zegarkiem" "kod 1" "dzialajace adb: 0" "Android Debug Bridge"; do
+            grep -qF "$t" razem.txt || { echo "::error::Brak na ekranie: $t"; exit 1; }
           done
           ! grep -qF "użyję wersji dołączonej" ekran.txt
       - uses: actions/upload-artifact@v4
