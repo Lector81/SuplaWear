@@ -52,6 +52,9 @@ sleep 6; adb exec-out screencap -p > ekrany/20_polaczony_lista.png
 adb shell input tap 190 300; sleep 3; adb exec-out screencap -p > ekrany/21_polaczony_kanal.png
 adb shell input tap 100 232; sleep 3; adb exec-out screencap -p > ekrany/22_po_poleceniu.png
 adb shell input keyevent KEYCODE_HOME; sleep 3
+# Ikona na liscie aplikacji (tylko do obejrzenia)
+adb shell input keyevent 264; sleep 3; adb exec-out screencap -p > ekrany/29_lista_aplikacji.png
+adb shell input keyevent KEYCODE_HOME; sleep 2
 # Kafelek z kanalami zapisanymi po polaczeniu; dotkniecie otwiera strone kanalu
 adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component pl.lector.suplawear/.ChannelsTile | tee ekrany/kafelek.txt; sleep 5
 adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0 | tee -a ekrany/kafelek.txt; sleep 6

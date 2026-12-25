@@ -2,6 +2,10 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.4.3
+
+- Nowa ikona aplikacji.
+
 ## 0.4.2
 
 - Nowy adres projektu: github.com/Lector81/SuplikWearOS. Aplikacja i instalator szukają nowych wersji już pod nim. Stare linki nadal działają.
