@@ -27,7 +27,10 @@ shot 09_termometr channel/9
 shot 15_gniazdko_z_licznikiem channel/11
 shot 16_termostat_nizej channel/7 "input swipe 190 300 190 150 400"
 shot 10_ustawienia settings
+shot 10b_ustawienia_nizej settings "input swipe 190 300 190 80 400"
 shot 11_polaczenie connection
+shot 17_aktualizacje update
+shot 18_aktualizacje_nizej update "input swipe 190 300 190 80 400"
 shot 12_kolejnosc order
 shot 13_kolejnosc_lokalizacji order/locations
 shot 14_kolejnosc_kanalow order/channels/2
@@ -60,4 +63,5 @@ cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
 # Instalator dla Windows na emulatorze zegarka: ma rozpoznac zegarek i wgrac aplikacje
 echo | pwsh -NoProfile -File instalator/instaluj.ps1 -Adb "$(command -v adb)" -Apk SuplaWear.apk -Port 5037 | tee ekrany/instalator.txt
-grep -q "Gotowe!" ekrany/instalator.txt && ! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt
+tests/aktualizacja.sh
+grep -q "Aktualizacja dziala" ekrany/aktualizacja.txt && grep -q "Gotowe!" ekrany/instalator.txt && ! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt

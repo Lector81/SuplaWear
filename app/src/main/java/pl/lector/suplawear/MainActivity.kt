@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         supla = Supla.get(this)
         // Ekrany przykladowe (test w emulatorze): adb shell am start -n pl.lector.suplawear/.MainActivity --es demo lista
         val demo = intent.getStringExtra("demo")
-        if (demo != null) { supla.demo = true; supla.data.value = demoData(); supla.status.value = Status(Link.OK) }
+        if (demo != null) { supla.demo = true; supla.data.value = demoData(); supla.status.value = Status(Link.OK); if (demo == "update") Updater.state.value = Updater.State.Available(Release("0.4.1", "• Przykładowy opis zmian")) }
         // Tylko w emulatorze: polaczenie z serwerem testowym (tests/ekrany.sh)
         if (Build.HARDWARE == "ranchu") intent.getStringExtra("email")?.let { supla.settings.email = it; supla.settings.server = intent.getStringExtra("server") ?: "" }
         if (state == null) openChannel(intent)          // po odtworzeniu ekranu nie otwieraj kanalu drugi raz
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { supla.messages.collect { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show() } }
         }
     }
-    override fun onStart() { super.onStart(); supla.start() }
+    override fun onStart() { super.onStart(); supla.start(); if (!supla.demo) Updater.onStart(this, supla.settings) }
     override fun onStop() { super.onStop(); supla.stop(); ChannelsTile.refresh(this) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); openChannel(intent) }
     private fun openChannel(i: Intent) { i.getStringExtra(ChannelsTile.CHANNEL)?.toIntOrNull()?.let { open.value = it } }

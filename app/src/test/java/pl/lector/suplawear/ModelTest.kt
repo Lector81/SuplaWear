@@ -46,4 +46,11 @@ class ModelTest {
         assertEquals(tileIcon(0), tileIcon(2))
         assertEquals(15, tileIcon(15))
     }
+    @Test fun updates() {
+        assertEquals(listOf(true, false, true, false, false), listOf(newer("0.10.0", "0.9.1"), newer("0.4.0", "0.4.0"), newer("1.0", "0.9.9"), newer("0.4", "0.4.0"), newer("", "0.4.0")))
+        assertEquals("0.3.2", versionFromTag("https://github.com/Lector81/SuplaWear/releases/tag/v0.3.2"))
+        assertEquals(null, versionFromTag("https://github.com/Lector81/SuplaWear/releases"))
+        val md = "# Zmiany\n\nWstep.\n\n## 0.5.0\n\n- **Nowe** `x`\n\n## 0.4.1\n\n- Poprawka [a](http://b)\n\n## 0.4.0\n\n- Stare\n"
+        assertEquals("• Nowe x\n• Poprawka a", notesSince(md, "0.4.0"))
+    }
 }

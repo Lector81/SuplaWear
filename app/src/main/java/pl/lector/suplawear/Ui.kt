@@ -83,6 +83,7 @@ fun App(supla: Supla, demo: String?, open: MutableStateFlow<Int?>) {
             composable("channel/{id}") { e -> ChannelScreen(supla, e.arguments?.getString("id")?.toIntOrNull() ?: 0) }
             composable("settings") { SettingsScreen(supla, nav) }
             composable("connection") { ConnectionScreen(supla) }
+            composable("update") { UpdateScreen(supla) }
             composable("order") { OrderMenu(supla, nav) }
             composable("order/locations") { OrderLocations(supla) }
             composable("order/channels/{loc}") { e -> OrderChannels(supla, e.arguments?.getString("loc")?.toIntOrNull() ?: 0) }
@@ -124,7 +125,12 @@ private fun ListScreen(supla: Supla, nav: NavHostController) {
     var collapsed by remember { mutableStateOf(store.collapsed) }
     val secs = remember(data) { sections(data, store.order("loc")) { store.order("ch$it") } }
     val live = status.link == Link.OK
+    val update by Updater.state.collectAsStateWithLifecycle()
     Page {
+        (update as? Updater.State.Available)?.let { u ->
+            item { Chip(onClick = { nav.navigate("update") }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors(backgroundColor = Color(0xFF17532A)),
+                label = { Text("Nowa wersja ${u.r.version}", maxLines = 1) }, secondaryLabel = { Text("Zobacz, co się zmieniło", maxLines = 1, overflow = TextOverflow.Ellipsis) }) }
+        }
         when (status.link) {
             Link.NO_CONFIG -> { item { Title("Supla Wear") }; item { Note("Podaj adres e-mail konta SUPLA, żeby połączyć zegarek.") }; item { Item("Połączenie") { nav.navigate("connection") } } }
             Link.CONNECTING -> item { Note("Łączenie z SUPLA...") }
@@ -294,11 +300,59 @@ private fun Setpoint(c: Channel, enabled: Boolean, send: (Int) -> Unit) {
 @Composable
 private fun SettingsScreen(supla: Supla, nav: NavHostController) {
     val status by supla.status.collectAsStateWithLifecycle()
+    val update by Updater.state.collectAsStateWithLifecycle()
     Page {
         item { Title("Ustawienia") }
         item { Item("Połączenie", when (status.link) { Link.OK -> "Połączono"; Link.CONNECTING -> "Łączenie..."; Link.NO_CONFIG -> "Nieustawione"; Link.ERROR -> "Błąd" }) { nav.navigate("connection") } }
         item { Item("Kolejność", "Lokalizacje i kanały") { nav.navigate("order") } }
+        item { Item("Aktualizacje", (update as? Updater.State.Available)?.let { "Nowa wersja ${it.r.version}" } ?: "Masz ${BuildConfig.VERSION_NAME}") { nav.navigate("update") } }
         item { Note("Supla Wear ${BuildConfig.VERSION_NAME} by Lector") }
+    }
+}
+
+@Composable
+private fun UpdateScreen(supla: Supla) {
+    val store = supla.settings
+    val ctx = LocalContext.current
+    val view = LocalView.current
+    val s by Updater.state.collectAsStateWithLifecycle()
+    var auto by remember { mutableStateOf(store.autoUpdate) }
+    val loading = s is Updater.State.Downloading
+    DisposableEffect(loading) { view.keepScreenOn = loading; onDispose { view.keepScreenOn = false } }          // zgaszony ekran przerwalby pobieranie
+    val installed = "Masz ${BuildConfig.VERSION_NAME}"
+    val notes = when (val u = s) {
+        is Updater.State.Available -> u.r.notes
+        is Updater.State.Confirm -> u.r.notes
+        is Updater.State.Failed -> u.r?.notes.orEmpty()
+        else -> ""
+    }
+    Page {
+        item { Title("Aktualizacje") }
+        fun offer(r: Release) = item { Item("Aktualizuj", "do wersji ${r.version}") { if (!supla.demo) Updater.update(ctx, r) } }
+        when (val u = s) {
+            Updater.State.Idle -> item { Note(installed) }
+            Updater.State.Checking -> item { Note("Sprawdzanie...") }
+            Updater.State.Latest -> item { Note("Masz najnowszą wersję ${BuildConfig.VERSION_NAME}", Green) }
+            is Updater.State.Available -> { item { Note("Jest nowa wersja ${u.r.version}\n$installed", Green) }; offer(u.r) }
+            is Updater.State.NeedPermission -> {
+                item { Note("Zezwól Supla Wear na instalowanie aplikacji i wróć tutaj.", Orange) }
+                item { Item("Otwórz ustawienie") { Updater.askPermission(ctx, u.r) } }
+            }
+            is Updater.State.Downloading -> item { Note("Pobieranie ${u.r.version}: ${u.percent}%", StateColors[5]) }
+            is Updater.State.Confirm -> { item { Note("Potwierdź instalację na zegarku. Potem otwórz aplikację ponownie.") }; offer(u.r) }
+            is Updater.State.Failed -> { item { Note(u.text, Orange) }; u.r?.let { offer(it) } }
+        }
+        if (s == Updater.State.Idle || s == Updater.State.Latest || (s as? Updater.State.Failed)?.let { it.r == null } == true)
+            item { Item("Sprawdź aktualizacje") { if (!supla.demo) Updater.check(store, manual = true) } }
+        if (notes.isNotEmpty()) item { Text(notes, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), fontSize = 12.sp, color = Grey) }
+        item {
+            ToggleChip(
+                checked = auto, onCheckedChange = { auto = it; store.autoUpdate = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Sprawdzaj automatycznie", maxLines = 2) }, secondaryLabel = { Text("raz dziennie", color = Grey) },
+                toggleControl = { Icon(ToggleChipDefaults.switchIcon(auto), if (auto) "Włączone" else "Wyłączone") },
+                colors = ToggleChipDefaults.toggleChipColors(checkedStartBackgroundColor = Card, checkedEndBackgroundColor = Card, uncheckedStartBackgroundColor = Card, uncheckedEndBackgroundColor = Card, checkedToggleControlColor = Green),
+            )
+        }
     }
 }
 

@@ -16,6 +16,12 @@ class Store(ctx: Context) {
     var foundServer: String get() = p.getString("found", "")!!; set(v) = put("found", v)
     var collapsed: Set<String> get() = p.getStringSet("collapsed", emptySet())!!; set(v) = p.edit().putStringSet("collapsed", v).apply()
 
+    /** Nowe wersje: samoczynne sprawdzanie, czas ostatniego i to, co znalazlo */
+    var autoUpdate: Boolean get() = p.getBoolean("auto_update", true); set(v) = p.edit().putBoolean("auto_update", v).apply()
+    var lastCheck: Long get() = p.getLong("last_check", 0); set(v) = p.edit().putLong("last_check", v).apply()
+    var newVersion: String get() = p.getString("new_version", "")!!; set(v) = put("new_version", v)
+    var newNotes: String get() = p.getString("new_notes", "")!!; set(v) = put("new_notes", v)
+
     /** Tozsamosc zegarka w SUPLA, losowana raz */
     val guid get() = random("guid")
     val authKey get() = random("auth")
