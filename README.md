@@ -16,7 +16,7 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 - **Kafelek** z szybkim przejściem do czterech pierwszych kanałów.
 - **Aktualizacje z zegarka:** aplikacja sama powie, że jest nowa wersja, i zainstaluje ją po Twojej zgodzie, bez komputera.
 
-![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat i własna kolejność](grafiki/ekrany.png)
+![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat, kafelek, własna kolejność i aktualizacja z zegarka](grafiki/ekrany.png)
 
 > **Status:** wczesna wersja do testów. Uwagi i błędy zgłaszaj w [Issues](https://github.com/Lector81/SuplaWear/issues). Podaj model zegarka
 > i treść komunikatu, a na zdjęciach zasłoń swój e-mail i adres serwera.
