@@ -1,6 +1,6 @@
 # Suplik – Supla na zegarku z Wear OS
 
-![Suplik: brama, lista kanałów i termostat na zegarku](grafiki/baner.png)
+![SSuplik – Supla na zegarku z Wear OS](grafiki/baner.png)
 
 Steruj domem prosto z nadgarstka. **Suplik** to nieoficjalny klient [SUPLA](https://www.supla.org) na zegarki z Wear OS 3 lub nowszym,
 na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem SUPLA, bez aplikacji pośredniczącej na telefonie.
