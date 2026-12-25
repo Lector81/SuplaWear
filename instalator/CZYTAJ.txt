@@ -6,4 +6,4 @@ Suplik - instalator na zegarek (Windows)
 
 Zegarek i komputer musza byc w tej samej sieci Wi-Fi.
 Suplik.apk to sama aplikacja, gdybys wolal wgrac ja recznie:
-https://github.com/Lector81/SuplaWear
+https://github.com/Lector81/SuplikWearOS

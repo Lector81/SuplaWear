@@ -5,7 +5,7 @@
 Steruj domem prosto z nadgarstka. **Suplik** to nieoficjalny klient [SUPLA](https://www.supla.org) na zegarki z Wear OS 3 lub nowszym,
 na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem SUPLA, bez aplikacji pośredniczącej na telefonie.
 
-**[Pobierz najnowszą wersję](https://github.com/Lector81/SuplaWear/releases/latest)** · [Instalacja](#instalacja-krok-po-kroku) · [Problemy](#gdy-coś-nie-działa) · [Wesprzyj projekt](#wesprzyj-projekt)
+**[Pobierz najnowszą wersję](https://github.com/Lector81/SuplikWearOS/releases/latest)** · [Instalacja](#instalacja-krok-po-kroku) · [Problemy](#gdy-coś-nie-działa) · [Wesprzyj projekt](#wesprzyj-projekt)
 
 ## Co potrafi
 
@@ -20,7 +20,7 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 
 > **Nowa nazwa:** do wersji 0.4.0 aplikacja nazywała się Supla Wear. Wystarczy ją zaktualizować, ustawienia zostaną.
 
-> **Status:** wczesna wersja do testów. Uwagi i błędy zgłaszaj w [Issues](https://github.com/Lector81/SuplaWear/issues). Podaj model zegarka
+> **Status:** wczesna wersja do testów. Uwagi i błędy zgłaszaj w [Issues](https://github.com/Lector81/SuplikWearOS/issues). Podaj model zegarka
 > i treść komunikatu, a na zdjęciach zasłoń swój e-mail i adres serwera.
 
 ## Instalacja krok po kroku
@@ -39,7 +39,7 @@ Na Macu i Linuksie przejdź kroki 1 i 2, a potem [zainstaluj ręcznie](#instalac
 
 ### 3. Uruchom instalator (Windows)
 
-1. Pobierz [Suplik-instalator-Windows.zip](https://github.com/Lector81/SuplaWear/releases/latest/download/Suplik-instalator-Windows.zip) i **rozpakuj go** do folderu.
+1. Pobierz [Suplik-instalator-Windows.zip](https://github.com/Lector81/SuplikWearOS/releases/latest/download/Suplik-instalator-Windows.zip) i **rozpakuj go** do folderu.
 2. Uruchom **Instaluj.bat**. Jeśli Windows ostrzeże o nieznanym wydawcy, wybierz **Więcej informacji → Uruchom mimo to**. To zwykły skrypt, możesz [zajrzeć do środka](instalator/instaluj.ps1).
 3. Na zegarku, w **Debugowaniu bezprzewodowym**, wybierz **Paruj nowe urządzenie** i przepisz do instalatora kod. Jeśli instalator o to poprosi, przepisz też adres.
 4. Po instalacji wyłącz na zegarku debugowanie bezprzewodowe, bo zużywa baterię.
@@ -86,7 +86,7 @@ Potrzebne przy wersji starszej niż 0.4.0 albo gdy zegarek nie pozwala na instal
 Dla tych, którzy wolą sami użyć `adb`, oraz dla użytkowników Maca i Linuksa.
 
 1. Pobierz [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (program `adb`) i rozpakuj.
-2. Pobierz [Suplik.apk](https://github.com/Lector81/SuplaWear/releases/latest/download/Suplik.apk) do tego samego folderu i otwórz w nim wiersz poleceń. W PowerShell pisz `.\adb` zamiast `adb`, na Macu i Linuksie `./adb`.
+2. Pobierz [Suplik.apk](https://github.com/Lector81/SuplikWearOS/releases/latest/download/Suplik.apk) do tego samego folderu i otwórz w nim wiersz poleceń. W PowerShell pisz `.\adb` zamiast `adb`, na Macu i Linuksie `./adb`.
 3. Na zegarku, w **Debugowaniu bezprzewodowym**, wybierz **Paruj nowe urządzenie**. Wpisz pokazany adres z portem, a po pytaniu kod:
    ```
    adb pair ADRES:PORT
@@ -100,7 +100,7 @@ Dla tych, którzy wolą sami użyć `adb`, oraz dla użytkowników Maca i Linuks
    adb install -r Suplik.apk
    ```
 
-Starsze wersje i opis zmian są w [wydaniach](https://github.com/Lector81/SuplaWear/releases).
+Starsze wersje i opis zmian są w [wydaniach](https://github.com/Lector81/SuplikWearOS/releases).
 
 ## Gdy coś nie działa
 

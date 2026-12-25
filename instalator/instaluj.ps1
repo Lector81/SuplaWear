@@ -13,7 +13,7 @@ try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } c
 
 $Pakiet = 'pl.lector.suplawear'
 # Plik pod dawna nazwa (Supla Wear) jest w kazdym wydaniu
-$AdresApk = 'https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear.apk'
+$AdresApk = 'https://github.com/Lector81/SuplikWearOS/releases/latest/download/SuplaWear.apk'
 $AdresAdb = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip'
 $Wlasny = $Port -ne 5037
 $env:ANDROID_ADB_SERVER_PORT = "$Port"

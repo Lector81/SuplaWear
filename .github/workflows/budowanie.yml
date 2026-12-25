@@ -15,6 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: tests/uruchom.sh
       - run: tests/instalator.sh
+      - name: Dawny adres (wersje do 0.4.1) nadal prowadzi do najnowszego wydania
+        run: |
+          w=$(curl -sIL -o /dev/null -w '%{num_redirects} %{url_effective}' https://github.com/Lector81/SuplaWear/releases/latest); echo "$w"
+          case "$w" in [1-4]\ */releases/tag/v*) echo "stary adres dziala";; *) echo "::warning::Stary adres nie dziala: $w";; esac
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4

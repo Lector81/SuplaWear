@@ -52,8 +52,8 @@ object Updater {
     }
     val state = MutableStateFlow<State>(State.Idle)
 
-    private const val REPO = "https://github.com/Lector81/SuplaWear"
-    private const val RAW = "https://raw.githubusercontent.com/Lector81/SuplaWear"
+    private const val REPO = "https://github.com/Lector81/SuplikWearOS"
+    private const val RAW = "https://raw.githubusercontent.com/Lector81/SuplikWearOS"
     private const val DAY = 24 * 3600 * 1000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
