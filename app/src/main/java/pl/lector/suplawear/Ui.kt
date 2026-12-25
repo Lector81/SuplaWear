@@ -132,7 +132,7 @@ private fun ListScreen(supla: Supla, nav: NavHostController) {
                 label = { Text("Nowa wersja ${u.r.version}", maxLines = 1) }, secondaryLabel = { Text("Zobacz, co się zmieniło", maxLines = 1, overflow = TextOverflow.Ellipsis) }) }
         }
         when (status.link) {
-            Link.NO_CONFIG -> { item { Title("Supla Wear") }; item { Note("Podaj adres e-mail konta SUPLA, żeby połączyć zegarek.") }; item { Item("Połączenie") { nav.navigate("connection") } } }
+            Link.NO_CONFIG -> { item { Title("Suplik") }; item { Note("Supla na zegarku. Podaj adres e-mail konta SUPLA, żeby połączyć zegarek.") }; item { Item("Połączenie") { nav.navigate("connection") } } }
             Link.CONNECTING -> item { Note("Łączenie z SUPLA...") }
             Link.ERROR -> item { Note(status.text, Orange) }
             Link.OK -> if (secs.isEmpty()) item { Note("Brak kanałów. Nadaj uprawnienia do lokalizacji w SUPLA Cloud.") }
@@ -306,7 +306,7 @@ private fun SettingsScreen(supla: Supla, nav: NavHostController) {
         item { Item("Połączenie", when (status.link) { Link.OK -> "Połączono"; Link.CONNECTING -> "Łączenie..."; Link.NO_CONFIG -> "Nieustawione"; Link.ERROR -> "Błąd" }) { nav.navigate("connection") } }
         item { Item("Kolejność", "Lokalizacje i kanały") { nav.navigate("order") } }
         item { Item("Aktualizacje", (update as? Updater.State.Available)?.let { "Nowa wersja ${it.r.version}" } ?: "Masz ${BuildConfig.VERSION_NAME}") { nav.navigate("update") } }
-        item { Note("Supla Wear ${BuildConfig.VERSION_NAME} by Lector") }
+        item { Note("Suplik ${BuildConfig.VERSION_NAME} by Lector") }
     }
 }
 

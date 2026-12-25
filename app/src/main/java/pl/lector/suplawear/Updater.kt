@@ -127,6 +127,7 @@ object Updater {
         job = scope.launch {
             val f = File(app.cacheDir, "nowa.apk")
             try {
+                // Plik pod dawna nazwa jest w kazdym wydaniu: szukaja go tez wersje sprzed zmiany nazwy na Suplik
                 download("$REPO/releases/download/v${r.version}/SuplaWear.apk", f) { state.value = State.Downloading(r, it) }
                 val info = app.packageManager.getPackageArchiveInfo(f.path, 0)
                 if (info?.packageName != app.packageName || info.longVersionCode <= BuildConfig.VERSION_CODE) throw IOException("zły plik")

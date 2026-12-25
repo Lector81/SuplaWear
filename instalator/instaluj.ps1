@@ -1,4 +1,4 @@
-﻿# Supla Wear - instalator na zegarek przez Wi-Fi (Windows PowerShell 5.1 lub nowszy).
+﻿# Suplik - instalator na zegarek przez Wi-Fi (Windows PowerShell 5.1 lub nowszy).
 # Pobiera adb od Google i najnowszy APK z GitHuba, paruje zegarek i wgrywa aplikacje. Niczego nie instaluje w systemie Windows.
 param(
   [string]$Adb = '',          # gotowy adb zamiast pobierania
@@ -12,6 +12,7 @@ try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } c
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $Pakiet = 'pl.lector.suplawear'
+# Plik pod dawna nazwa (Supla Wear) jest w kazdym wydaniu
 $AdresApk = 'https://github.com/Lector81/SuplaWear/releases/latest/download/SuplaWear.apk'
 $AdresAdb = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip'
 $Wlasny = $Port -ne 5037
@@ -130,7 +131,7 @@ function Instaluj($id) {
 }
 
 Write-Host ''
-Write-Host 'SUPLA WEAR - instalator na zegarek' -ForegroundColor Green
+Write-Host 'SUPLIK - Supla na zegarku z Wear OS. Instalator' -ForegroundColor Green
 Info 'Zanim zaczniesz:'
 Info '1. Zegarek i komputer muszą być w tej samej sieci Wi-Fi.'
 Info '2. Na zegarku: Ustawienia > Informacje o zegarku > Oprogramowanie, dotknij kilka razy wersji oprogramowania.'
@@ -139,7 +140,7 @@ Info '3. Na zegarku: Ustawienia > Opcje programisty, włącz Debugowanie ADB i D
 
 Krok 'Przygotowanie'
 if (-not $Adb) {
-  $dom = Join-Path $env:LOCALAPPDATA 'SuplaWear'
+  $dom = Join-Path $env:LOCALAPPDATA 'Suplik'
   $Adb = Join-Path $dom 'platform-tools\adb.exe'
   if (-not (Test-Path $Adb)) {
     Info 'Pobieram program adb od Google (licencja: https://developer.android.com/studio/terms)...'
@@ -153,9 +154,9 @@ if (-not $Adb) {
 }
 if (-not (Test-Path $Adb)) { Blad 'Brak programu adb.' }
 if (-not $Apk) {
-  $wPaczce = Join-Path $PSScriptRoot 'SuplaWear.apk'
-  $nowy = Join-Path ([IO.Path]::GetTempPath()) 'SuplaWear-najnowszy.apk'
-  Info 'Pobieram najnowszą wersję Supla Wear z GitHuba...'
+  $wPaczce = Join-Path $PSScriptRoot 'Suplik.apk'
+  $nowy = Join-Path ([IO.Path]::GetTempPath()) 'Suplik-najnowszy.apk'
+  Info 'Pobieram najnowszą wersję aplikacji Suplik z GitHuba...'
   try {
     Invoke-WebRequest -UseBasicParsing $AdresApk -OutFile $nowy -ErrorAction Stop
     if ((Get-Item $nowy).Length -lt 500KB) { throw 'niepełny plik' }
@@ -166,7 +167,7 @@ if (-not $Apk) {
     $Apk = $wPaczce
   }
 }
-if (-not (Test-Path $Apk)) { Blad 'Brak pliku SuplaWear.apk.' }
+if (-not (Test-Path $Apk)) { Blad 'Brak pliku Suplik.apk.' }
 Info 'Jeśli Windows zapyta o dostęp adb do sieci, zezwól na sieci prywatne.'
 [void](Adb start-server)
 
@@ -186,9 +187,9 @@ if ($z.Count -gt 1) {
 Info "Połączono: $($cel.Nazwa)"
 Instaluj $cel.Id
 
-Krok 'Gotowe! Supla Wear jest na zegarku.'
+Krok 'Gotowe! Suplik jest na zegarku.'
 Info '1. W SUPLA Cloud na stronie Smartfony włącz dodawanie nowych smartfonów.'
-Info '2. Na zegarku otwórz Supla Wear > Połączenie > E-mail konta. Pole Serwer zostaw puste.'
+Info '2. Na zegarku otwórz Suplik > Połączenie > E-mail konta. Pole Serwer zostaw puste.'
 Info '3. W SUPLA Cloud przypisz zegarkowi identyfikator dostępu.'
 Info '4. Wyłącz na zegarku Debugowanie bezprzewodowe, bo zużywa baterię.'
 Info 'Po nową wersję uruchom ten instalator ponownie.'

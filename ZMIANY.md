@@ -2,6 +2,12 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.4.1
+
+- Nowa nazwa: **Suplik – Supla na zegarku z Wear OS**. To ta sama aplikacja, ustawienia zostają. Na liście aplikacji szukaj teraz nazwy Suplik.
+- Kafelek nazywa się teraz **Suplik: kanały**.
+- Pliki `SuplaWear…` w wydaniu to kopie plików `Suplik…` dla starszych wersji i linków.
+
 ## 0.4.0
 
 - Aktualizacje prosto z zegarka: aplikacja raz dziennie sprawdza, czy jest nowa wersja, i pokazuje to na górze listy. Pobiera ją i instaluje dopiero po Twojej zgodzie.

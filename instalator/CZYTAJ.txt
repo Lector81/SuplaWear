@@ -1,9 +1,9 @@
-Supla Wear - instalator na zegarek (Windows)
+Suplik - instalator na zegarek (Windows)
 
 1. Rozpakuj caly plik ZIP do folderu.
 2. Uruchom Instaluj.bat i rob to, co pokaze okno.
    Jesli Windows ostrzeze o nieznanym wydawcy: Wiecej informacji > Uruchom mimo to.
 
 Zegarek i komputer musza byc w tej samej sieci Wi-Fi.
-SuplaWear.apk to sama aplikacja, gdybys wolal wgrac ja recznie:
+Suplik.apk to sama aplikacja, gdybys wolal wgrac ja recznie:
 https://github.com/Lector81/SuplaWear

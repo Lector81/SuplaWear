@@ -102,7 +102,7 @@ class Supla(private val store: Store) {
                 queue.put(Event.Data(my, null))
             }, "supla-rx").start()
             val name = "Zegarek " + Build.MODEL
-            if (!n.begin(store.email, store.guid, store.authKey, name, "SuplaWear " + BuildConfig.VERSION_NAME, host)) return "Błąd inicjalizacji" to 0L
+            if (!n.begin(store.email, store.guid, store.authKey, name, "Suplik " + BuildConfig.VERSION_NAME, host)) return "Błąd inicjalizacji" to 0L
             val began = SystemClock.elapsedRealtime()
             var lastRx = began
             var registeredAt = 0L

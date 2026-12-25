@@ -1,5 +1,5 @@
 @echo off
-title Supla Wear - instalator
+title Suplik - instalator
 cd /d "%~dp0"
 if not exist "%~dp0instaluj.ps1" (
   echo Najpierw rozpakuj caly plik ZIP, a potem uruchom Instaluj.bat z rozpakowanego folderu.

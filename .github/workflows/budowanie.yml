@@ -94,18 +94,20 @@ jobs:
         with: { name: SuplaWear }
       - name: Paczka ZIP
         shell: powershell
-        run: Compress-Archive instalator\Instaluj.bat, instalator\instaluj.ps1, instalator\CZYTAJ.txt, SuplaWear.apk SuplaWear-instalator-Windows.zip
+        run: |
+          Copy-Item SuplaWear.apk Suplik.apk
+          Compress-Archive instalator\Instaluj.bat, instalator\instaluj.ps1, instalator\CZYTAJ.txt, Suplik.apk Suplik-instalator-Windows.zip
       - name: Proba z rozpakowanej paczki, bez zegarka
         shell: powershell
         run: |
-          Expand-Archive SuplaWear-instalator-Windows.zip 'C:\Moje pliki\instalator'
+          Expand-Archive Suplik-instalator-Windows.zip 'C:\Moje pliki\instalator'
           Set-Content odp.txt '', '127.0.0.1:40009', '123456', 'N', '' -Encoding Ascii
           $p = Start-Process cmd '/c ""C:\Moje pliki\instalator\Instaluj.bat" -Czekaj 2"' -NoNewWindow -PassThru -RedirectStandardInput odp.txt -RedirectStandardOutput ekran.txt
           $null = $p.Handle
           if (-not $p.WaitForExit(240000)) { 'przekroczony czas' }
           "kod $($p.ExitCode)" | Set-Content wynik.txt -Encoding Ascii
           "dzialajace adb: $(@(Get-Process adb -ErrorAction SilentlyContinue).Count)" | Add-Content wynik.txt -Encoding Ascii
-          & "$env:LOCALAPPDATA\SuplaWear\platform-tools\adb.exe" version | Add-Content wynik.txt -Encoding Ascii
+          & "$env:LOCALAPPDATA\Suplik\platform-tools\adb.exe" version | Add-Content wynik.txt -Encoding Ascii
       - name: Wynik proby
         shell: bash
         run: |
@@ -115,7 +117,7 @@ jobs:
           done
           ! grep -qF "użyję wersji dołączonej" ekran.txt
       - uses: actions/upload-artifact@v4
-        with: { name: instalator, path: SuplaWear-instalator-Windows.zip }
+        with: { name: instalator, path: Suplik-instalator-Windows.zip }
   # Nowy numer versionName = nowe wydanie; tylko po udanych testach i ze stalym podpisem
   wydanie:
     needs: [apk, ekrany, telefon, instalator]
@@ -137,4 +139,7 @@ jobs:
           awk -v w="$W" '/^## /{p=($2==w);next} p' ZMIANY.md > opis.md
           grep -q '[^[:space:]]' opis.md || { echo "::error::Brak opisu wersji $W w ZMIANY.md"; exit 1; }
           cat .github/wsparcie.md >> opis.md
-          gh release create "v$W" SuplaWear.apk SuplaWear-instalator-Windows.zip --target "$GITHUB_SHA" --title "Supla Wear $W" --notes-file opis.md
+          # Kopie pod dawnymi nazwami: korzysta z nich aktualizacja w aplikacji, starsze instalatory i linki na forum. Nie usuwac.
+          cp SuplaWear.apk Suplik.apk
+          cp Suplik-instalator-Windows.zip SuplaWear-instalator-Windows.zip
+          gh release create "v$W" Suplik.apk Suplik-instalator-Windows.zip SuplaWear.apk SuplaWear-instalator-Windows.zip --target "$GITHUB_SHA" --title "Suplik $W" --notes-file opis.md
