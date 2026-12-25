@@ -2,6 +2,12 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.4.0
+
+- Aktualizacje prosto z zegarka: aplikacja raz dziennie sprawdza, czy jest nowa wersja, i pokazuje to na górze listy. Pobiera ją i instaluje dopiero po Twojej zgodzie.
+- **Ustawienia → Aktualizacje**: ręczne sprawdzanie i przełącznik automatycznego, domyślnie włączony.
+- Tę wersję trzeba jeszcze wgrać z komputera. Następne zainstalujesz już z zegarka.
+
 ## 0.3.2
 
 - Instalator dla Windows (`SuplaWear-instalator-Windows.zip`): rozpakuj, uruchom `Instaluj.bat`, przepisz kod z zegarka. Program `adb` i najnowszą wersję aplikacji pobiera sam. Uruchomiony ponownie aktualizuje aplikację.

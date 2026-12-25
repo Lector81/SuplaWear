@@ -335,7 +335,7 @@ private fun UpdateScreen(supla: Supla) {
             Updater.State.Latest -> item { Note("Masz najnowszą wersję ${BuildConfig.VERSION_NAME}", Green) }
             is Updater.State.Available -> { item { Note("Jest nowa wersja ${u.r.version}\n$installed", Green) }; offer(u.r) }
             is Updater.State.NeedPermission -> {
-                item { Note("Zezwól Supla Wear na instalowanie aplikacji i wróć tutaj.", Orange) }
+                item { Note("Otwórz ustawienie, przewiń i włącz instalowanie nieznanych aplikacji. Potem wróć tutaj.", Orange) }
                 item { Item("Otwórz ustawienie") { Updater.askPermission(ctx, u.r) } }
             }
             is Updater.State.Downloading -> item { Note("Pobieranie ${u.r.version}: ${u.percent}%", StateColors[5]) }

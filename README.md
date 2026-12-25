@@ -14,6 +14,7 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 - **Podgląd** temperatury, zużycia energii i wody oraz stanu czujników.
 - **Bezpieczne bramy:** otwarcie wymaga przytrzymania przycisku, więc przypadkowe dotknięcie nic nie zrobi.
 - **Kafelek** z szybkim przejściem do czterech pierwszych kanałów.
+- **Aktualizacje z zegarka:** aplikacja sama powie, że jest nowa wersja, i zainstaluje ją po Twojej zgodzie, bez komputera.
 
 ![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat i własna kolejność](grafiki/ekrany.png)
 
@@ -64,8 +65,19 @@ Które to kanały, zależy od kolejności ustawionej w aplikacji.
 
 ## Aktualizacja
 
-Włącz na zegarku debugowanie bezprzewodowe i uruchom instalator ponownie. Sam pobierze najnowszą wersję, a ustawienia aplikacji zostaną.
-Przy ręcznej instalacji pobierz nowy plik APK i powtórz `adb connect` oraz `adb install -r SuplaWear.apk`.
+### Z zegarka (od wersji 0.4.0)
+
+1. Gdy pojawi się nowa wersja, na górze listy kanałów zobaczysz **Nowa wersja**. Dotknij jej, a potem **Aktualizuj**.
+2. Za pierwszym razem zegarek wymaga zgody: dotknij **Otwórz ustawienie**, przewiń i włącz instalowanie nieznanych aplikacji (*Install unknown apps*), po czym wróć do Supla Wear.
+3. Potwierdź pytanie zegarka o aktualizację, a potem otwórz aplikację ponownie. Ustawienia zostają.
+
+Aplikacja sprawdza nową wersję na GitHubie najwyżej raz dziennie, po otwarciu. Możesz to wyłączyć w **Ustawienia → Aktualizacje → Sprawdzaj automatycznie**
+i sprawdzać ręcznie przyciskiem **Sprawdź aktualizacje**. Bez Twojej zgody nic się nie pobiera ani nie instaluje.
+
+### Z komputera
+
+Potrzebne przy wersji starszej niż 0.4.0 albo gdy zegarek nie pozwala na instalację. Włącz na zegarku debugowanie bezprzewodowe i uruchom
+[instalator](#3-uruchom-instalator-windows) ponownie. Przy ręcznej instalacji pobierz nowy plik APK i powtórz `adb connect` oraz `adb install -r SuplaWear.apk`.
 
 ## Instalacja ręczna
 
@@ -97,6 +109,7 @@ Starsze wersje i opis zmian są w [wydaniach](https://github.com/Lector81/SuplaW
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Usuń starą wersję: `adb uninstall pl.lector.suplawear`, potem zainstaluj nową i ustaw połączenie od nowa. |
 | „Nie znaleziono serwera dla tego adresu” | Sprawdź e-mail. Jeśli jest dobry, wpisz serwer ręcznie. |
 | Brak kanałów | Przypisz zegarkowi identyfikator dostępu w SUPLA Cloud i sprawdź jego lokalizacje. |
+| „Zegarek nie pozwolił na instalację” | Ten zegarek blokuje aktualizację z aplikacji. Zrób ją [z komputera](#z-komputera). |
 | Kafelek prosi o otwarcie aplikacji | Otwórz aplikację, poczekaj na listę kanałów i ją zamknij. |
 
 ## Wesprzyj projekt
