@@ -2,6 +2,12 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.5.0
+
+- Wybór kanałów na kafelek: **Ustawienia → Kafelek**. Cztery miejsca, w każde dowolny kanał, także termometr lub inny czujnik.
+- Termometry, czujniki i termostaty pokazują na kafelku odczyt i jego godzinę. Odświeża się, gdy patrzysz na kafelek, bez otwierania aplikacji.
+- Bez wyboru kafelek działa jak dotąd: pierwsze cztery kanały do sterowania.
+
 ## 0.4.3
 
 - Nowa ikona aplikacji.

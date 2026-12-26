@@ -13,7 +13,7 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 - **Sterowanie** bramami, furtkami, światłem, ściemniaczami, roletami, zaworami i termostatami.
 - **Podgląd** temperatury, zużycia energii i wody oraz stanu czujników.
 - **Bezpieczne bramy:** otwarcie wymaga przytrzymania przycisku, więc przypadkowe dotknięcie nic nie zrobi.
-- **Kafelek** z szybkim przejściem do czterech pierwszych kanałów.
+- **Kafelek** z czterema wybranymi kanałami i odczytami, np. temperatury.
 - **Aktualizacje z zegarka:** aplikacja sama powie, że jest nowa wersja, i zainstaluje ją po Twojej zgodzie, bez komputera.
 
 ![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat, kafelek, własna kolejność i aktualizacja z zegarka](grafiki/ekrany.png)
@@ -55,15 +55,19 @@ Na Macu i Linuksie przejdź kroki 1 i 2, a potem [zainstaluj ręcznie](#instalac
 1. Otwórz raz aplikację, żeby wczytała kanały.
 2. Na tarczy zegarka przesuń palcem w lewo do końca kafelków, wybierz dodawanie i znajdź **Suplik: kanały**.
 
-Kafelek pokazuje cztery pierwsze kanały, którymi można sterować. Dotknięcie otwiera stronę kanału i niczego jeszcze nie włącza.
-Które to kanały, zależy od kolejności ustawionej w aplikacji.
+Na początku kafelek pokazuje cztery pierwsze kanały, którymi można sterować. Własne wybierzesz w aplikacji: **Ustawienia → Kafelek**.
+Są tam cztery miejsca, w każde wstawisz dowolny kanał, także termometr. Na części zegarków ten sam wybór może otwierać edycja po przytrzymaniu kafelka.
+
+- Dotknięcie otwiera stronę kanału i niczego jeszcze nie włącza.
+- Termometry, czujniki i termostaty pokazują odczyt i jego godzinę. Gdy spojrzysz na kafelek, aplikacja łączy się na chwilę z SUPLA i go odświeża, najwyżej raz na minutę.
+- Stanu bram, świateł i rolet kafelek nie pokazuje, bo nieaktualny mógłby wprowadzić w błąd.
 
 ## Używanie
 
 - **Bramy, furtki i drzwi** wymagają przytrzymania przycisku.
 - **Kolejność** lokalizacji i kanałów: **Ustawienia → Kolejność**.
 - **Kanały przypisane do innych**, na przykład czujnik bramy albo licznik przekaźnika, widać przy kanale głównym.
-- **Połączenie** działa tylko przy otwartej aplikacji, żeby oszczędzać baterię. Dlatego kafelek nie pokazuje stanów.
+- **Połączenie** działa przy otwartej aplikacji i przez chwilę po spojrzeniu na kafelek z odczytami, żeby oszczędzać baterię.
 
 ## Aktualizacja
 
