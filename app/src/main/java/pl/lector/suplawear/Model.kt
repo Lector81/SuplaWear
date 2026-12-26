@@ -78,6 +78,33 @@ fun sections(s: Snapshot, locationOrder: List<Int>, channelOrder: (Int) -> List<
 /** Kafelek: pierwsze kanaly, ktorymi da sie sterowac, w kolejnosci z aplikacji */
 fun tileChannels(s: List<Section>, max: Int = 4): List<Channel> = s.flatMap { it.channels }.filter { it.kind != Kind.READONLY }.take(max)
 
+/** Miejsca na kafelku: zapisany wybor (0 = puste) albo, gdy go nie ma, pierwsze kanaly do sterowania */
+fun tileSlots(s: List<Section>, saved: List<Int>, max: Int = 4): List<Channel?> {
+    if (saved.isEmpty()) return tileChannels(s, max).let { l -> List(max) { l.getOrNull(it) } }
+    val by = s.flatMap { it.channels }.associateBy { it.id }
+    return List(max) { by[saved.getOrNull(it) ?: 0] }
+}
+/** Kanal w miejscu slot (0 = puste); wybrany juz gdzie indziej zamienia sie miejscami */
+fun tilePick(now: List<Int>, slot: Int, id: Int): List<Int> {
+    val l = now.toMutableList()
+    val other = if (id == 0) -1 else l.indexOf(id)
+    if (other >= 0) l[other] = l[slot]
+    l[slot] = id
+    return l
+}
+/** Odczyt na kafelek: czujniki i temperatura termostatu. Bram, swiatel itd. nie, bo nieaktualny stan wprowadzalby w blad. */
+val Channel.reading: String? get() = when {
+    kind == Kind.READONLY -> if (online) state.ifEmpty { "?" } else "Offline"
+    kind == Kind.HVAC && temp10 != null -> if (online) tempText(temp10) + " °C" else "Offline"
+    else -> null
+}
+/** "11:40", a z innego dnia "24.12, 11:40" */
+fun readingTime(at: Long, now: Long, zone: java.time.ZoneId): String {
+    val t = java.time.Instant.ofEpochMilli(at).atZone(zone)
+    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate() == t.toLocalDate()
+    return t.format(java.time.format.DateTimeFormatter.ofPattern(if (today) "H:mm" else "d.MM, H:mm"))
+}
+
 /** Ikona rodzaju kanalu bez jego stanu (numery z icons.h): kafelek nie zna biezacego stanu */
 fun tileIcon(icon: Int): Int = when (icon) { in 0..2 -> 0; in 3..5 -> 3; 6, 7 -> 6; 8, 9 -> 9; in 11..13 -> 11; else -> icon.coerceIn(0, 21) }
 

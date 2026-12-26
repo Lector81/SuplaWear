@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         val demo = intent.getStringExtra("demo")
         if (demo != null) { supla.demo = true; supla.data.value = demoData(); supla.status.value = Status(Link.OK); if (demo == "update") Updater.state.value = Updater.State.Available(Release("0.4.4", "• Przykładowy opis zmian")) }
         // Tylko w emulatorze: polaczenie z serwerem testowym (tests/ekrany.sh)
-        if (Build.HARDWARE == "ranchu") intent.getStringExtra("email")?.let { supla.settings.email = it; supla.settings.server = intent.getStringExtra("server") ?: "" }
+        if (Build.HARDWARE == "ranchu") intent.getStringExtra("email")?.let { supla.settings.email = it; supla.settings.server = intent.getStringExtra("server") ?: ""; intent.getStringExtra("tile")?.let { t -> supla.settings.tile = t.split(',').map { it.toInt() } } }
         if (state == null) openChannel(intent)          // po odtworzeniu ekranu nie otwieraj kanalu drugi raz
         setContent { App(supla, demo, open) }
         lifecycleScope.launch {
@@ -34,4 +34,14 @@ class MainActivity : ComponentActivity() {
     override fun onStop() { super.onStop(); supla.stop(); ChannelsTile.refresh(this) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); openChannel(intent) }
     private fun openChannel(i: Intent) { i.getStringExtra(ChannelsTile.CHANNEL)?.toIntOrNull()?.let { open.value = it } }
+}
+
+/** Przycisk edycji po przytrzymaniu kafelka na tarczy. Osobny ekran, bo zegarek czeka na jego wynik. */
+class TileConfigActivity : ComponentActivity() {
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        setResult(RESULT_OK)
+        setContent { TileConfig(Supla.get(this)) }
+    }
+    override fun onStop() { super.onStop(); ChannelsTile.refresh(this) }
 }

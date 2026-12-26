@@ -14,6 +14,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
@@ -21,20 +22,38 @@ import javax.net.ssl.SSLSocket
 enum class Link { NO_CONFIG, CONNECTING, OK, ERROR }
 data class Status(val link: Link, val text: String = "")
 
-/** Polaczenie z SUPLA: dziala tylko wtedy, gdy aplikacja jest na ekranie. */
+/** Polaczenie z SUPLA: gdy aplikacja jest na ekranie, a na chwile takze po spojrzeniu na kafelek z odczytami. */
 class Supla(private val store: Store) {
     val status = MutableStateFlow(Status(Link.CONNECTING))
     val data = MutableStateFlow(parseSnapshot(store.cache))
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private var worker: Worker? = null
+    private var forTile = false          // polaczenie otwarte tylko dla kafelka
     var demo = false
 
     @Synchronized fun start() {
+        forTile = false
         if (demo || worker != null) return
         worker = Worker().also { it.start() }
     }
-    @Synchronized fun stop() { worker?.finish(); worker = null }
+    @Synchronized fun stop() {
+        if (worker != null && !demo && status.value.link == Link.OK) store.cacheTime = System.currentTimeMillis()      // do tej chwili lista byla na biezaco
+        worker?.finish()
+        worker = null
+    }
     @Synchronized fun restart() { stop(); start() }
+
+    /** Kafelek: polacz sie, pobierz aktualne wartosci i rozlacz. Czeka na wynik; false = nic nowego. */
+    fun refresh(timeoutMs: Long): Boolean {
+        val w = synchronized(this) {
+            if (demo || worker != null || store.email.isEmpty()) return false
+            forTile = true
+            Worker().also { worker = it; it.start() }
+        }
+        val ok = w.loaded.await(timeoutMs, TimeUnit.MILLISECONDS)
+        synchronized(this) { if (worker === w && forTile) { w.finish(); worker = null } }       // aplikacja mogla w tym czasie przejac polaczenie
+        return ok
+    }
 
     fun send(id: Int, op: Int, param: Int = 0) {
         val w = synchronized(this) { worker }
@@ -50,6 +69,7 @@ class Supla(private val store: Store) {
 
     private inner class Worker : Thread("supla") {
         val queue = LinkedBlockingQueue<Event>()
+        val loaded = CountDownLatch(1)
         @Volatile private var running = true
         @Volatile private var socket: SSLSocket? = null
         private var gen = 0
@@ -138,8 +158,10 @@ class Supla(private val store: Store) {
                             shown = n.changes
                             val t = n.snapshot()
                             store.cache = t
+                            store.cacheTime = System.currentTimeMillis()
                             data.value = parseSnapshot(t)
                             set(Link.OK)
+                            loaded.countDown()
                         } else if (shown < 0 && now - registeredAt > 6000) { shown = n.changes; data.value = Snapshot(); set(Link.OK) }
                         if (n.actionSeq != action) {
                             action = n.actionSeq

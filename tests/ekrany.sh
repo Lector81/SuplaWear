@@ -29,6 +29,8 @@ shot 16_termostat_nizej channel/7 "input swipe 190 300 190 150 400"
 shot 10_ustawienia settings
 shot 10b_ustawienia_nizej settings "input swipe 190 300 190 80 400"
 shot 11_polaczenie connection
+shot 19_kafelek_wybor tile
+shot 19b_kafelek_miejsce tile/0
 shot 17_aktualizacje update
 shot 18_aktualizacje_nizej update "input swipe 190 300 190 80 400"
 shot 12_kolejnosc order
@@ -61,10 +63,25 @@ adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es opera
 adb exec-out screencap -p > ekrany/30_kafelek.png
 adb shell input tap 120 130; sleep 5; adb exec-out screencap -p > ekrany/31_kanal_z_kafelka.png
 adb shell dumpsys activity activities | grep -m 3 -i "resumed" | tee -a ekrany/kafelek.txt
+# Kafelek z odczytami (termometr, termostat, puste, brama): po minucie spojrzenie na niego laczy sie z serwerem i rozlacza, bez otwierania aplikacji
+adb shell am force-stop pl.lector.suplawear
+adb shell am start -W -n pl.lector.suplawear/.MainActivity --es email ja@example.com --es server 10.0.2.2 --es tile 115,101,0,100; sleep 10
+adb shell input keyevent KEYCODE_HOME; sleep 63
+ile() { grep -c "^$1" ekrany/serwer.txt; }
+P=$(ile polaczenie)
+adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0 >/dev/null; sleep 2
+adb exec-out screencap -p > ekrany/32_kafelek_odczyty.png; date +%H:%M:%S
+sleep 14; adb exec-out screencap -p > ekrany/33_kafelek_po_odswiezeniu.png
+echo "polaczenia przed: $P, po: $(ile polaczenie), zakonczone: $(ile koniec), godzina na zegarku: $(adb shell date +%H:%M:%S)" | tee ekrany/odswiezanie.txt
+[ "$(ile polaczenie)" = $((P+1)) ] && [ "$(ile koniec)" = "$(ile polaczenie)" ] && echo "odswiezanie dziala" | tee -a ekrany/odswiezanie.txt
+adb shell input swipe 192 192 192 192 1500; sleep 2; adb exec-out screencap -p > ekrany/34_przytrzymany_kafelek.png
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -W -a pl.lector.suplawear.KAFELEK -n pl.lector.suplawear/.TileConfigActivity; sleep 3; adb exec-out screencap -p > ekrany/35_edycja_kafelka.png
+adb shell input keyevent KEYCODE_HOME; sleep 1
 kill $S
 cat ekrany/serwer.txt
 adb logcat -d | grep -E "AndroidRuntime|suplawear|FATAL" | tail -100 > ekrany/dziennik.txt
 # Instalator dla Windows na emulatorze zegarka: ma rozpoznac zegarek i wgrac aplikacje
 echo | pwsh -NoProfile -File instalator/instaluj.ps1 -Adb "$(command -v adb)" -Apk SuplaWear.apk -Port 5037 | tee ekrany/instalator.txt
 tests/aktualizacja.sh
-grep -q "Aktualizacja dziala" ekrany/aktualizacja.txt && grep -q "Gotowe!" ekrany/instalator.txt && ! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt
+grep -q "Aktualizacja dziala" ekrany/aktualizacja.txt && grep -q "Gotowe!" ekrany/instalator.txt && ! grep -q "FATAL EXCEPTION" ekrany/dziennik.txt && grep -q "odswiezanie dziala" ekrany/odswiezanie.txt && grep -q "^akcja 60" ekrany/serwer.txt && grep -q "topResumedActivity=.*suplawear" ekrany/kafelek.txt

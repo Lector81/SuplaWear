@@ -13,6 +13,10 @@ class Store(ctx: Context) {
     var server: String get() = p.getString("server", "")!!; set(v) = put("server", v)
     /** Ostatnia lista, pokazywana od razu po otwarciu, zanim nadejdzie nowa */
     var cache: String get() = p.getString("cache", "")!!; set(v) = put("cache", v)
+    /** Kiedy lista byla ostatnio zgodna z serwerem */
+    var cacheTime: Long get() = p.getLong("cache_time", 0); set(v) = p.edit().putLong("cache_time", v).apply()
+    /** Kanaly wybrane na kafelek (0 = puste miejsce); pusta lista = wybor automatyczny */
+    var tile: List<Int> get() = p.getString("tile", "")!!.split(',').mapNotNull { it.toIntOrNull() }; set(v) = put("tile", v.joinToString(","))
     var foundServer: String get() = p.getString("found", "")!!; set(v) = put("found", v)
     var collapsed: Set<String> get() = p.getStringSet("collapsed", emptySet())!!; set(v) = p.edit().putStringSet("collapsed", v).apply()
 

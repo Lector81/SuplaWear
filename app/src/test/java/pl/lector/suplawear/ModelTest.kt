@@ -53,4 +53,18 @@ class ModelTest {
         val md = "# Zmiany\n\nWstep.\n\n## 0.5.0\n\n- **Nowe** `x`\n\n## 0.4.1\n\n- Poprawka [a](http://b)\n\n## 0.4.0\n\n- Stare\n"
         assertEquals("• Nowe x\n• Poprawka a", notesSince(md, "0.4.0"))
     }
+    @Test fun tileChoice() {
+        val x = sections(snap, listOf(1)) { emptyList() }
+        assertEquals(listOf(12, 11, 10, 14), tileSlots(x, emptyList()).map { it?.id })               // bez wyboru: jak dotad
+        assertEquals(listOf(13, null, 12, null), tileSlots(x, listOf(13, 0, 12, 999)).map { it?.id })     // czujnik, puste i usuniety kanal
+        assertEquals(listOf(12, 13, 10, 14), tilePick(listOf(12, 11, 10, 14), 1, 13))
+        assertEquals(listOf(10, 11, 12, 14), tilePick(listOf(12, 11, 10, 14), 0, 10))
+        assertEquals(listOf(12, 0, 0, 14), tilePick(listOf(12, 0, 10, 14), 2, 0))
+        val d = demoData().channels.associateBy { it.id }
+        assertEquals(listOf("-2,5 °C", "20,8 °C", null, null), listOf(9, 7, 1, 4).map { d.getValue(it).reading })
+        val z = java.time.ZoneId.of("Europe/Warsaw")
+        val at = java.time.ZonedDateTime.of(2026, 12, 24, 11, 5, 0, 0, z).toInstant().toEpochMilli()
+        assertEquals("11:05", readingTime(at, at + 3_600_000, z))
+        assertEquals("24.12, 11:05", readingTime(at, at + 86_400_000, z))
+    }
 }

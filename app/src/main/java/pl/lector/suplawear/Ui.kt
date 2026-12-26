@@ -83,6 +83,8 @@ fun App(supla: Supla, demo: String?, open: MutableStateFlow<Int?>) {
             composable("channel/{id}") { e -> ChannelScreen(supla, e.arguments?.getString("id")?.toIntOrNull() ?: 0) }
             composable("settings") { SettingsScreen(supla, nav) }
             composable("connection") { ConnectionScreen(supla) }
+            composable("tile") { TileScreen(supla) { nav.navigate("tile/$it") } }
+            composable("tile/{slot}") { e -> TilePick(supla, e.arguments?.getString("slot")?.toIntOrNull() ?: 0) { nav.popBackStack() } }
             composable("update") { UpdateScreen(supla) }
             composable("order") { OrderMenu(supla, nav) }
             composable("order/locations") { OrderLocations(supla) }
@@ -305,6 +307,7 @@ private fun SettingsScreen(supla: Supla, nav: NavHostController) {
         item { Title("Ustawienia") }
         item { Item("Połączenie", when (status.link) { Link.OK -> "Połączono"; Link.CONNECTING -> "Łączenie..."; Link.NO_CONFIG -> "Nieustawione"; Link.ERROR -> "Błąd" }) { nav.navigate("connection") } }
         item { Item("Kolejność", "Lokalizacje i kanały") { nav.navigate("order") } }
+        item { Item("Kafelek", "Wybór kanałów") { nav.navigate("tile") } }
         item { Item("Aktualizacje", (update as? Updater.State.Available)?.let { "Nowa wersja ${it.r.version}" } ?: "Masz ${BuildConfig.VERSION_NAME}") { nav.navigate("update") } }
         item { Note("Suplik ${BuildConfig.VERSION_NAME} by Lector") }
     }
@@ -416,6 +419,56 @@ private fun ConnectionScreen(supla: Supla) {
             }
         }
         item { Note("Kanały widoczne na zegarku ustawiasz w SUPLA Cloud, przypisując mu identyfikator dostępu.") }
+    }
+}
+
+// ---------------- Kafelek ----------------
+/** Ten sam wybor otwarty z kafelka, bez reszty aplikacji */
+@Composable
+fun TileConfig(supla: Supla) = MaterialTheme(colors = Colors(primary = Green, onPrimary = Color.Black, secondary = Green, surface = Card, background = Color.Black, error = Red)) {
+    val nav = rememberSwipeDismissableNavController()
+    SwipeDismissableNavHost(nav, startDestination = "tile") {
+        composable("tile") { TileScreen(supla) { nav.navigate("tile/$it") } }
+        composable("tile/{slot}") { e -> TilePick(supla, e.arguments?.getString("slot")?.toIntOrNull() ?: 0) { nav.popBackStack() } }
+    }
+}
+
+@Composable
+private fun TileScreen(supla: Supla, pick: (Int) -> Unit) {
+    val store = supla.settings
+    val data by supla.data.collectAsStateWithLifecycle()
+    var saved by remember { mutableStateOf(store.tile) }
+    val slots = tileSlots(sections(data, store.order("loc")) { store.order("ch$it") }, saved)
+    Page {
+        item { Title("Kafelek") }
+        if (data.channels.isEmpty()) { item { Note("Najpierw otwórz aplikację i poczekaj na listę kanałów.") }; return@Page }
+        item { Note(if (saved.isEmpty()) "Teraz: pierwsze kanały z listy. Dotknij, żeby zmienić." else "Dotknij miejsca, żeby zmienić kanał.") }
+        itemsIndexed(slots) { i, c -> Item(c?.name ?: "Puste", "miejsce ${i + 1}") { pick(i) } }
+        if (saved.isNotEmpty()) item { Item("Wybór automatyczny", "pierwsze kanały z listy") { store.tile = emptyList(); saved = emptyList() } }
+        item { Note("Czujniki i termostaty pokazują ostatni odczyt. Odświeża się, gdy patrzysz na kafelek.") }
+    }
+}
+
+@Composable
+private fun TilePick(supla: Supla, slot: Int, done: () -> Unit) {
+    val store = supla.settings
+    val data by supla.data.collectAsStateWithLifecycle()
+    val secs = remember(data) { sections(data, store.order("loc")) { store.order("ch$it") } }
+    val now = tileSlots(secs, store.tile).map { it?.id ?: 0 }
+    fun set(id: Int) { if (slot in now.indices) store.tile = tilePick(now, slot, id); done() }
+    Page {
+        item { Title("Miejsce ${slot + 1}") }
+        item { Item("Puste") { set(0) } }
+        for (s in secs) {
+            item(key = "l${s.location.id}") { Text(s.location.name, Modifier.fillMaxWidth().padding(vertical = 6.dp), textAlign = TextAlign.Center, color = Green, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            items(s.channels, key = { "c${it.id}" }) { c ->
+                Chip(
+                    onClick = { set(c.id) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors(backgroundColor = if (now.getOrNull(slot) == c.id) Color(0xFF17532A) else Card),
+                    icon = { Icon(painterResource(Icons[tileIcon(c.icon)]), null, Modifier.size(28.dp), tint = Green) },
+                    label = { Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, secondaryLabel = { Text(c.kindName, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Grey) },
+                )
+            }
+        }
     }
 }
 

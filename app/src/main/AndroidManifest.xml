@@ -18,6 +18,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".TileConfigActivity" android:exported="true" android:label="@string/tile_name" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="pl.lector.suplawear.KAFELEK" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="com.google.android.clockwork.tiles.category.PROVIDER_CONFIG" />
+            </intent-filter>
+        </activity>
         <receiver android:name=".InstallReceiver" android:exported="false" />
         <service
             android:name=".ChannelsTile"
@@ -25,6 +32,7 @@
             android:label="@string/tile_name"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter>
+            <meta-data android:name="com.google.android.clockwork.tiles.PROVIDER_CONFIG_ACTION" android:value="pl.lector.suplawear.KAFELEK" />
             <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tile_preview" />
         </service>
     </application>
