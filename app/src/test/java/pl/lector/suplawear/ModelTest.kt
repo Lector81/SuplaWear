@@ -46,6 +46,23 @@ class ModelTest {
         assertEquals(tileIcon(0), tileIcon(2))
         assertEquals(15, tileIcon(15))
     }
+    @Test fun groups() {
+        val g = "G|-7|2|140|3|9|4|1|1|0|-1|0|0|0|0|0|0|0|1|Światła|Światło|Włączone 1 z 2||Ala: Włączone\u001eOla: Wyłączone"
+        val x = s("L|1|Wjazd", "L|2|Ala", row(10, 1, 3, "Lampa"), g)
+        assertEquals(listOf(10), x.channels.map { it.id })
+        val c = x.find(-7)!!
+        assertEquals(listOf(true, true, false), listOf(c.group, c.partly, c.uneven))
+        assertEquals("Włączone 1 z 2", c.summary)
+        assertEquals(listOf("Ala: Włączone", "Ola: Wyłączone"), c.details)
+        assertEquals(listOf("Wjazd"), sections(x, emptyList()) { emptyList() }.map { it.location.name })       // grupy nie mieszaja sie z kanalami
+        assertEquals(listOf("Ala"), groupSections(x, emptyList()).map { it.location.name })
+        assertEquals(listOf(-7, 10, null, null), tileSlots(sections(x, emptyList()) { emptyList() }, listOf(-7, 10, -8, 0), x.groups).map { it?.id })
+        val old = ("L|1|Wjazd\n$g\n").replace('|', '\u001f')
+        val fresh = ("L|1|Nowa\n").replace('|', '\u001f')
+        assertEquals(1, parseSnapshot(keepGroups(fresh, old)).groups.size)
+        assertEquals("Nowa", parseSnapshot(keepGroups(fresh, old)).locations.single().name)
+        assertEquals(old, keepGroups(old, old + old))
+    }
     @Test fun updates() {
         assertEquals(listOf(true, false, true, false, false), listOf(newer("0.10.0", "0.9.1"), newer("0.4.0", "0.4.0"), newer("1.0", "0.9.9"), newer("0.4", "0.4.0"), newer("", "0.4.0")))
         assertEquals("0.3.2", versionFromTag("https://github.com/Lector81/SuplaWear/releases/tag/v0.3.2"))

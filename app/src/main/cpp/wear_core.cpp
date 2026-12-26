@@ -146,9 +146,93 @@ std::string WearCore::details(const SuplaChannel &c) const {
   return r;
 }
 
+// Kanal grupy z funkcja grupy: kanal bez osobnego dostepu ma tylko stan, bez nazwy i funkcji. false = serwer nie podal stanu.
+bool WearCore::member(const SuplaGroup &g, int32_t id, SuplaChannel &m) const {
+  const SuplaChannel *c = proto.find(id);
+  if (!c) return false;
+  m = *c;
+  if (!m.func) { m.func = g.func; m.caption[0] = 0; }
+  return true;
+}
+
+// Stan grupy z ostatnich stanow jej kanalow ("Włączone 3 z 5"). Kanaly offline licza sie do calosci, ale nie do srednich.
+WearCore::GroupView WearCore::view(const SuplaGroup &g) const {
+  GroupView v = {SuplaChannel(), 0, 0, CC_GREY, "", ""};
+  v.c.id = -g.id; v.c.func = g.func; v.c.location = g.location;
+  ChanKind k = chanKind(g.func);
+  int all = (int)g.members.size(), online = 0, on = 0, open = 0, closed = 0, odd = 0, known = 0, sum = 0, lo = 101, hi = -1;
+  for (int32_t id : g.members) {
+    SuplaChannel m;
+    if (!member(g, id, m)) { line(v.details, std::string(chanFuncName(g.func)) + ": offline"); continue; }
+    char state[64];
+    ChanColor col;
+    chanStateText(m, false, state, sizeof(state), col);
+    std::string name = clean(m.caption[0] ? m.caption : chanFuncName(m.func));
+    line(v.details, !m.online ? name + ": offline" : state[0] ? name + ": " + state : name);
+    if (!m.online) continue;
+    online++;
+    if (k == CK_GATE || k == CK_LOCK) {
+      GateState s = chanGateState(&m, false);
+      open += s == GS_OPEN || s == GS_PARTIAL; closed += s == GS_CLOSED; odd += s != GS_OPEN && s != GS_CLOSED;
+    }
+    if (k == CK_SWITCH) on += chanIsOn(m);
+    if (k == CK_VALVE) on += !m.value[0];
+    int p = chanLevel(m);
+    if (p >= 0) { known++; sum += p; if (p < lo) lo = p; if (p > hi) hi = p; closed += k == CK_SHUTTER && p == 100; open += k == CK_SHUTTER && p == 0; }
+  }
+  v.c.online = online > 0;
+  int avg = known ? (sum + known / 2) / known : -1;
+  if (known && lo != hi) { v.mixed |= 2; avg = avg < 1 ? 1 : avg > 99 ? 99 : avg; }
+  if (chanHasSlider(g.func)) v.c.value[0] = v.c.value[1] = (uint8_t)(int8_t)avg;
+  if (!online) { v.state = "Offline"; return v; }
+  auto part = [&](const char *t, int n) { return n == all ? std::string(t) : std::string(t) + " " + std::to_string(n) + " z " + std::to_string(all); };
+  switch (k) {
+    case CK_GATE:
+    case CK_LOCK:
+      v.c.hasSensor = open || closed;
+      v.c.sub0 = !open;
+      if (k == CK_GATE) v.gate = odd ? GS_UNKNOWN : !open ? GS_CLOSED : !closed ? GS_OPEN : 3;
+      v.color = open ? CC_RED : closed == all ? CC_GREEN : CC_GREY;
+      v.state = open ? part("Otwarte", open) : closed ? part("Zamknięte", closed) : "";
+      break;
+    case CK_SWITCH:
+      if (!chanHasSlider(g.func)) v.c.value[0] = on > 0;
+      else if (g.func != SUPLA_CHANNELFNC_RGBLIGHTING) v.c.value[1] = on > 0;       // sam kolor tez liczy sie jako wlaczony
+      v.mixed |= on > 0 && on < online;
+      v.color = on ? CC_YELLOW : CC_GREY;
+      v.state = on ? part("Włączone", on) : "Wyłączone";
+      break;
+    case CK_VALVE:
+      v.c.value[0] = on ? 0 : 100;
+      v.mixed |= on > 0 && on < online;
+      v.color = on ? CC_GREEN : CC_ORANGE;
+      v.state = on ? part("Otwarte", on) : "Zamknięte";
+      break;
+    case CK_SHUTTER:
+      v.color = !known ? CC_GREY : closed == known ? CC_GREEN : open == known ? CC_CYAN : CC_ORANGE;
+      v.state = !known ? "Pozycja nieznana" : closed ? part("Zamknięte", closed) : open == known ? part("Otwarte", open)
+                : (lo == hi ? "Zamknięte " : "Zamknięte średnio ") + std::to_string(avg) + "%";
+      break;
+    default: break;
+  }
+  return v;
+}
+
 std::string WearCore::snapshot() const {
   std::string r;
   for (const SuplaLocation &l : proto.locations()) r += "L\x1f" + std::to_string(l.id) + "\x1f" + clean(l.caption.c_str()) + "\n";
+  // Grupy: te same pola co kanal, numer ujemny, w polu trybu mixed. Dopiero gdy wiadomo, co do nich nalezy.
+  if (proto.groupsDone()) for (const SuplaGroup &g : proto.groups()) {
+    ChanKind k = chanKind(g.func);
+    if (g.members.empty() || k == CK_READONLY) continue;
+    GroupView v = view(g);
+    bool on = k == CK_VALVE ? !v.c.value[0] : k == CK_SWITCH && chanIsOn(v.c);
+    char b[256];
+    snprintf(b, sizeof(b), "G\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f" "0\x1f" "0\x1f" "0\x1f" "0\x1f" "0\x1f" "0\x1f%d\x1f", -g.id, g.location, g.func, k, chanIcon(v.c, false), v.color,
+             v.c.online, on && v.c.online, v.gate, chanLevel(v.c), chanHasSlider(g.func), v.mixed);
+    r += b;
+    r += clean(g.caption[0] ? g.caption : chanFuncName(g.func)) + "\x1f" + chanFuncName(g.func) + "\x1f" + v.state + "\x1f\x1f" + v.details + "\n";
+  }
   for (int i = 0; i < proto.channelCount(); i++) {
     const SuplaChannel &c = *proto.channelAt(i);
     if (!c.func || hidden(c.id)) continue;          // kanal bez funkcji nic nie robi, aplikacja tez go nie pokazuje
@@ -170,19 +254,54 @@ std::string WearCore::snapshot() const {
   return r;
 }
 
+bool WearCore::sendSet(int32_t id, int func, int param) {
+  if (chanKind(func) == CK_SHUTTER) return proto.shutPartially(id, param);
+  return proto.setBrightness(id, param, func == SUPLA_CHANNELFNC_RGBLIGHTING, func == SUPLA_CHANNELFNC_DIMMER_CCT || func == SUPLA_CHANNELFNC_DIMMER_CCT_AND_RGB);
+}
+
+std::string WearCore::groupCommand(const SuplaGroup &g, ChanOp op, int param) {
+  const char *why = "", *failed = "Nie udało się wysłać polecenia";
+  GroupView v = view(g);
+  if (!v.c.online) return "urządzenia offline";
+  // Bramy: impuls tylko do tych, ktorych stan ma sie zmienic. Celowo nie ACTION_OPEN / ACTION_CLOSE: serwer sprawdza po nich czujnik
+  // co minute i ponawia do 5 razy, wiec brama zamykajaca sie sama otwieralaby sie od nowa.
+  if (chanKind(g.func) == CK_GATE && op != OP_HOLD) {
+    if (op != OP_A && op != OP_B) return "niedozwolone polecenie";
+    if (v.gate == GS_UNKNOWN) return "stan nieznany, nic nie wysłano";
+    if (v.gate == (op == OP_A ? GS_OPEN : GS_CLOSED)) return op == OP_A ? "już otwarte" : "już zamknięte";
+    if (v.gate == 3) {
+      std::vector<int32_t> to;
+      for (int32_t id : g.members) {
+        SuplaChannel m;
+        if (!member(g, id, m) || !m.online || chanGateState(&m, false) != (op == OP_A ? GS_CLOSED : GS_OPEN)) continue;
+        if (!proto.find(id)->func) return "Brak osobnego dostępu do bramy z grupy";
+        to.push_back(id);
+      }
+      for (int32_t id : to) if (!proto.executeAction(id, ACTION_OPEN_CLOSE)) return failed;
+      return "";
+    }
+    op = OP_HOLD;                            // wszystkie w tym samym stanie: jedno polecenie dla grupy
+  }
+  int action = chanAction(v.c, false, op, why);
+  if (!action) return why;
+  return (op == OP_SET ? sendSet(-g.id, g.func, param) : proto.executeAction(-g.id, action)) ? "" : failed;
+}
+
 std::string WearCore::command(int32_t id, int opNo, int param) {
   if (proto.state() != SP_REGISTERED) return "Brak połączenia z SUPLA";
-  const SuplaChannel *c = proto.find(id);
-  if (!c) return "Kanał niedostępny";
   if (opNo < OP_HOLD || opNo > OP_PROGRAM || opNo == OP_BOTH) return "Niedozwolone polecenie";
   ChanOp op = (ChanOp)opNo;
+  if (id < 0) {
+    const SuplaGroup *g = proto.findGroup(-id);
+    return g ? groupCommand(*g, op, param) : "Grupa niedostępna";
+  }
+  const SuplaChannel *c = proto.find(id);
+  if (!c) return "Kanał niedostępny";
   const char *why = "";
   int action = chanAction(*c, false, op, why);
   if (!action) return why;
   bool ok;
-  if (op == OP_SET && chanKind(c->func) == CK_SHUTTER) ok = proto.shutPartially(id, param);
-  else if (op == OP_SET)
-    ok = proto.setBrightness(id, param, c->func == SUPLA_CHANNELFNC_RGBLIGHTING, c->func == SUPLA_CHANNELFNC_DIMMER_CCT || c->func == SUPLA_CHANNELFNC_DIMMER_CCT_AND_RGB);
+  if (op == OP_SET) ok = sendSet(id, c->func, param);
   else if (op == OP_TEMP) {
     Setpoint sp = chanSetpoint(*c);
     int hi = param + (sp.hi - sp.lo);               // w trybie grzanie + chlodzenie przesuwamy caly zakres

@@ -14,11 +14,21 @@ class WearCore {
   bool step(uint32_t nowMs);                 // false = zerwij polaczenie
   std::string takeOutput();                  // bajty do wyslania
   std::string snapshot() const;              // lista lokalizacji i kanalow, patrz wear_core.cpp
-  // op = ChanOp, param = procent albo dziesiate stopnia. Pusty wynik = wyslano, inaczej powod odmowy.
+  // id ujemne = grupa. op = ChanOp, param = procent albo dziesiate stopnia. Pusty wynik = wyslano, inaczej powod odmowy.
   std::string command(int32_t id, int op, int param);
   SuplaProto proto;
 
  private:
+  struct GroupView {
+    SuplaChannel c;                          // grupa udajaca jeden kanal: ikona i akcje liczone tak samo jak dla kanalu
+    int gate, mixed;                         // gate: GateState albo 3 = czesc otwarta, czesc zamknieta; mixed: 1 = wlaczona czesc, 2 = rozne poziomy
+    ChanColor color;
+    std::string state, details;
+  };
+  GroupView view(const SuplaGroup &g) const;
+  bool member(const SuplaGroup &g, int32_t id, SuplaChannel &out) const;
+  std::string groupCommand(const SuplaGroup &g, ChanOp op, int param);
+  bool sendSet(int32_t id, int func, int param);
   bool hidden(int32_t id) const;
   std::string usage(const SuplaChannel &c) const;
   std::string details(const SuplaChannel &c) const;

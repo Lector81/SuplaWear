@@ -18,7 +18,7 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * Kafelek: do 4 kanalow, wybranych w aplikacji albo pierwszych z listy. Dotkniecie tylko otwiera strone kanalu, niczym nie steruje.
+ * Kafelek: do 4 kanalow lub grup, wybranych w aplikacji albo pierwszych z listy. Dotkniecie tylko otwiera strone kanalu, niczym nie steruje.
  * Czujniki i termostaty pokazuja ostatni odczyt z godzina; spojrzenie na kafelek laczy sie na chwile z SUPLA i go odswieza.
  * Stanu bram, swiatel itd. nie pokazuje, bo nieaktualny wprowadzalby w blad.
  */
@@ -33,7 +33,7 @@ class ChannelsTile : TileService() {
     }
 
     private fun channels(store: Store): List<Channel> = if (store.email.isEmpty()) emptyList() else
-        tileSlots(sections(parseSnapshot(store.cache), store.order("loc")) { store.order("ch$it") }, store.tile).filterNotNull()
+        parseSnapshot(store.cache).let { d -> tileSlots(sections(d, store.order("loc")) { store.order("ch$it") }, store.tile, d.groups) }.filterNotNull()
 
     /** Kafelek pojawil sie na ekranie. Laczymy sie tylko wtedy, gdy jest co odswiezyc, i nie czesciej niz co minute. */
     override fun onTileEnterEvent(requestParams: EventBuilders.TileEnterEvent) {

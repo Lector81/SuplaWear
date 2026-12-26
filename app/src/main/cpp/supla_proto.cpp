@@ -33,7 +33,8 @@ bool SuplaProto::begin(const SuplaProtoIO &io, const char *email, const char *pa
   loc_.clear();
   rel_.clear();
   meter_.clear();
-  complete_ = relDone_ = false;
+  grp_.clear();
+  complete_ = relDone_ = grpDone_ = false;
   relNew_ = true;
   resultCode_ = 0;
   state_ = SP_REGISTERING;
@@ -87,8 +88,8 @@ bool SuplaProto::sendAction(int32_t channelId, int actionId, const void *param, 
   TCS_Action a;
   memset(&a, 0, sizeof(a));
   a.ActionId = actionId;
-  a.SubjectId = channelId;
-  a.SubjectType = ACTION_SUBJECT_TYPE_CHANNEL;
+  a.SubjectId = channelId < 0 ? -channelId : channelId;
+  a.SubjectType = channelId < 0 ? ACTION_SUBJECT_TYPE_CHANNEL_GROUP : ACTION_SUBJECT_TYPE_CHANNEL;
   a.ParamSize = size;
   if (size) memcpy(a.Param, param, size);
   return srpc_cs_async_execute_action(srpc_, &a) != SUPLA_RESULT_FALSE;
@@ -211,6 +212,32 @@ template <typename Pack> void SuplaProto::takePack(Pack &p) {
     applyValue(it.Id, it.online, it.value.value, it.value.sub_value, it.value.sub_value_type, true);
   }
   if (p.total_left <= 0) complete_ = true;
+}
+
+const SuplaGroup *SuplaProto::findGroup(int32_t id) const {
+  for (const SuplaGroup &g : grp_) if (g.id == id) return &g;
+  return nullptr;
+}
+
+// Inaczej niz przy powiazaniach kanalow nie ma tu znacznika poczatku listy: po zmianie nazwy przychodzi tylko ta jedna grupa.
+template <typename Pack> void SuplaProto::takeGroups(const Pack &p) {
+  for (int i = 0; i < p.count && i < SUPLA_CHANNELGROUP_PACK_MAXCOUNT; i++) {
+    auto &it = p.items[i];
+    SuplaGroup *g = const_cast<SuplaGroup *>(findGroup(it.Id));
+    if (!g) {
+      if (it.Id <= 0 || grp_.size() >= 1000) continue;
+      grp_.push_back(SuplaGroup());
+      g = &grp_.back();
+      g->id = it.Id;
+    }
+    g->func = it.Func;
+    g->location = it.LocationID;
+    unsigned n = it.CaptionSize;
+    if (n > sizeof(g->caption)) n = sizeof(g->caption);
+    if (n > 0) memcpy(g->caption, it.Caption, n);
+    g->caption[n > 0 ? n - 1 : 0] = 0;
+    changes_++;
+  }
 }
 
 void SuplaProto::onCall() {
@@ -357,10 +384,33 @@ void SuplaProto::onCall() {
       break;
     }
 
-    // Pozostale paczki (grupy, sceny, relacje...) nie sa potrzebne, ale serwer czeka na potwierdzenie.
     case SUPLA_SC_CALL_CHANNELGROUP_PACK_UPDATE:
+      if (rd.data.sc_channelgroup_pack) takeGroups(*rd.data.sc_channelgroup_pack);
+      next = true;
+      break;
+
     case SUPLA_SC_CALL_CHANNELGROUP_PACK_UPDATE_B:
-    case SUPLA_SC_CALL_CHANNELGROUP_RELATION_PACK_UPDATE:
+      if (rd.data.sc_channelgroup_pack_b) takeGroups(*rd.data.sc_channelgroup_pack_b);
+      next = true;
+      break;
+
+    case SUPLA_SC_CALL_CHANNELGROUP_RELATION_PACK_UPDATE: {   // ktore kanaly naleza do ktorej grupy
+      const TSC_SuplaChannelGroupRelationPack *p = rd.data.sc_channelgroup_relation_pack;
+      for (int i = 0; p && i < p->count && i < SUPLA_CHANNELGROUP_RELATION_PACK_MAXCOUNT; i++) {
+        const TSC_SuplaChannelGroupRelation &r = p->items[i];
+        if (SuplaGroup *g = const_cast<SuplaGroup *>(findGroup(r.ChannelGroupID))) {
+          bool has = false;
+          for (int32_t m : g->members) has |= m == r.ChannelID;
+          if (!has && g->members.size() < 1000) g->members.push_back(r.ChannelID);
+        }
+        if (r.EOL & 1) grpDone_ = true;
+        changes_++;
+      }
+      next = true;
+      break;
+    }
+
+    // Pozostale paczki (sceny...) nie sa potrzebne, ale serwer czeka na potwierdzenie.
     case SUPLA_SC_CALL_SCENE_PACK_UPDATE:
     case SUPLA_SC_CALL_SCENE_STATE_PACK_UPDATE:
     case SUPLA_SC_CALL_CHANNEL_STATE_PACK_UPDATE:

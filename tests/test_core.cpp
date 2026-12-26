@@ -17,7 +17,7 @@ static void say(const char *t, bool ok) { printf("%s: %s\n", ok ? "ok  " : "BLAD
 static std::string c2s, s2c;
 static void *srv;
 static bool reject = false;
-static int locPart = 0, chPart = 0, lastAction = 0, lastId = 0, pings = 0;
+static int locPart = 0, chPart = 0, lastAction = 0, lastId = 0, lastType = 0, actions = 0, pings = 0;
 static TAction_HVAC_Parameters hvac;
 static TAction_ShadingSystem_Parameters shade;
 static char softVer[64];
@@ -94,6 +94,25 @@ static void sendChannels(int part) {      // kilka paczek po 20, wiecej niz limi
   p->total_left = std::max(0, TOTAL - from - (int)p->count);
   srpc_sc_async_channelpack_update_e(srv, p); free(p);
 }
+static void sendGroups() {                           // jak supla-server: bez znacznika poczatku, tylko koniec
+  auto *p = (TSC_SuplaChannelGroupPack_B *)calloc(1, sizeof(TSC_SuplaChannelGroupPack_B));
+  struct { int id, loc, func; const char *n; } l[] = {{1, 10, 140, "Światła parter"}, {2, 11, 110, ""}, {3, 10, 20, "Bramy"}, {4, 10, 140, "Pusta"}, {5, 12, 40, "Termometry"}};
+  for (auto &g : l) { auto &i = p->items[p->count++]; i.Id = g.id; i.LocationID = g.loc; i.Func = g.func; snprintf(i.Caption, sizeof(i.Caption), "%s", g.n); i.CaptionSize = strlen(g.n) + 1; }
+  p->items[p->count - 1].EOL = 1;
+  srpc_sc_async_channelgroup_pack_update_b(srv, p); free(p);
+}
+static void sendMembers() {
+  auto *p = (TSC_SuplaChannelGroupRelationPack *)calloc(1, sizeof(TSC_SuplaChannelGroupRelationPack));
+  int l[][2] = {{1, 107}, {1, 118}, {1, 105}, {2, 103}, {2, 900}, {3, 100}, {3, 901}, {5, 114}};      // 105 offline, 900 i 901 bez osobnego dostepu
+  for (auto &r : l) { auto &i = p->items[p->count++]; i.ChannelGroupID = r[0]; i.ChannelID = r[1]; }
+  p->items[p->count - 1].EOL = 1;
+  srpc_sc_async_channelgroup_relation_pack_update(srv, p); free(p);
+}
+static void sendValue(int id, int value, int closed = -1) {
+  TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = id; v.online = 1; v.value.value[0] = value;
+  if (closed >= 0) { v.value.sub_value[0] = closed; v.value.sub_value_type = SUBV_TYPE_SENSOR; }
+  srpc_sc_async_channel_value_update_b(srv, &v);
+}
 static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *, unsigned char) {
   TsrpcReceivedData rd; memset(&rd, 0, sizeof(rd));
   if (srpc_getdata(s, &rd, 0) != SUPLA_RESULT_TRUE) return;
@@ -111,9 +130,10 @@ static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *,
       sendRelations({{106, 100, 1}, {102, 101, 4}, {109, 111, 3}, {110, 108, 3}, {112, 101, 22}, {113, 101, 20}}, true, false);
       sendRelations({{114, 101, 5}, {115, 999, 4}, {117, 107, 0}, {104, 107, 0}, {105, 104, 0}, {0, 0, 0}}, false, true);   // 115: kanal glowny niedostepny, 105: glowny bez funkcji
       sendExtended();
-    }
+    } else if (chPart == 100) { chPart++; sendGroups(); }
+    else if (chPart == 101) { chPart++; sendMembers(); }
   } else if (rd.call_id == SUPLA_CS_CALL_EXECUTE_ACTION) {
-    lastAction = rd.data.cs_action->ActionId; lastId = rd.data.cs_action->SubjectId;
+    lastAction = rd.data.cs_action->ActionId; lastId = rd.data.cs_action->SubjectId; lastType = rd.data.cs_action->SubjectType; actions++;
     if (lastAction == ACTION_HVAC_SET_PARAMETERS) memcpy(&hvac, rd.data.cs_action->Param, sizeof(hvac));
     if (lastAction == ACTION_SHUT_PARTIALLY) memcpy(&shade, rd.data.cs_action->Param, sizeof(shade));
   } else if (rd.call_id == SUPLA_DCS_CALL_PING_SERVER) pings++;
@@ -121,6 +141,10 @@ static void sCall(void *s, unsigned _supla_int_t, unsigned _supla_int_t, void *,
 }
 static bool gateClosed = true, lampOn = false;
 static void onAction() {                    // tryb serwera: urzadzenia naprawde zmieniaja stan
+  if (lastType == ACTION_SUBJECT_TYPE_CHANNEL_GROUP) {
+    if (lastId == 1) for (int id : {107, 118}) sendValue(id, lastAction == ACTION_TURN_ON);
+    return;
+  }
   TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = lastId; v.online = 1;
   if (lastId == 100) { gateClosed = !gateClosed; v.value.sub_value[0] = gateClosed; v.value.sub_value_type = SUBV_TYPE_SENSOR; }
   else if (lastAction == ACTION_TURN_ON || lastAction == ACTION_TURN_OFF) { v.value.value[0] = lastAction == ACTION_TURN_ON; if (lastId == 111) lampMeter(v.value); }
@@ -140,7 +164,7 @@ static int serve() {
     if (n > 0) c2s.append(b, n);
     lastAction = 0;
     for (int i = 0; i < 10; i++) srpc_iterate_device(srv);
-    if (lastAction) { fprintf(stderr, "akcja %d kanal %d\n", lastAction, lastId); onAction(); for (int i = 0; i < 10; i++) srpc_iterate_device(srv); }
+    if (lastAction) { fprintf(stderr, "akcja %d %s %d\n", lastAction, lastType == ACTION_SUBJECT_TYPE_CHANNEL_GROUP ? "grupa" : "kanal", lastId); onAction(); for (int i = 0; i < 10; i++) srpc_iterate_device(srv); }
     while (!s2c.empty()) { int w = (int)write(1, s2c.data(), s2c.size()); if (w <= 0) return 1; s2c.erase(0, w); }
   }
 }
@@ -160,7 +184,7 @@ static std::vector<std::vector<std::string>> parse(const std::string &s) {
   while (std::getline(in, l)) { std::vector<std::string> v; std::stringstream li(l); while (std::getline(li, f, '\x1f')) v.push_back(f); if (l.back() == '\x1f') v.push_back(""); r.push_back(v); }
   return r;
 }
-static std::vector<std::string> row(WearCore &c, const char *id) { for (auto &v : parse(c.snapshot())) if (v[0] == "C" && v[1] == id) return v; return std::vector<std::string>(24); }
+static std::vector<std::string> row(WearCore &c, const char *id) { for (auto &v : parse(c.snapshot())) if ((v[0] == "C" || v[0] == "G") && v[1] == id) return v; return std::vector<std::string>(24); }
 
 int main(int argc, char **argv) {
   TsrpcParams sp; srpc_params_init(&sp); sp.data_read = sRead; sp.data_write = sWrite; sp.on_remote_call_received = sCall;
@@ -174,8 +198,8 @@ int main(int argc, char **argv) {
   say("zarejestrowany", c.proto.state() == SP_REGISTERED && !strcmp(softVer, "SuplaWear 1.0"));
   say("lista kompletna, 73 kanaly z kilku paczek", c.proto.listComplete() && c.proto.channelCount() == TOTAL);
   auto rows = parse(c.snapshot());
-  int nl = 0, nc = 0; bool cols = true; std::map<std::string, std::string> loc;
-  for (auto &v : rows) { if (v[0] == "L") { nl++; loc[v[1]] = v[2]; } else { nc++; cols &= v.size() == 24; } }
+  int nl = 0, nc = 0, ng = 0; bool cols = true; std::map<std::string, std::string> loc;
+  for (auto &v : rows) { if (v[0] == "L") { nl++; loc[v[1]] = v[2]; } else { (v[0] == "G" ? ng : nc)++; cols &= v.size() == 24; } }
   say("3 lokalizacje, nazwa bez znakow sterujacych", nl == 3 && loc["10"] == "Parter" && loc["11"] == "Piętro II" && loc["12"] == "Ogród");
   say("bez kanalu bez funkcji i 7 przypisanych, 24 pola w kazdym wierszu", nc == TOTAL - 8 && cols);
   bool gone = true; for (const char *id : {"102", "106", "109", "110", "112", "114", "117"}) gone &= row(c, id)[1].empty();
@@ -199,6 +223,23 @@ int main(int argc, char **argv) {
   lastAction = 0;
   say("czujnika, kanalu offline i nieznanego nie da sie sterowac", !c.command(106, OP_HOLD, 0).empty() && !c.command(105, OP_HOLD, 0).empty() && !c.command(9999, OP_HOLD, 0).empty() && !c.command(107, 77, 0).empty());
   pump(c); say("nic nie wyslano (2)", lastAction == 0);
+
+  say("grupy: 3 z 5 (bez pustej i termometrow)", ng == 3 && c.proto.groupsDone());
+  auto G = row(c, "-1"); say("grupa swiatel: wylaczone, sklad ze stanami", G[2] == "10" && G[4] == "3" && G[8] == "0" && G[18] == "0" && G[19] == "Światła parter" && G[21] == "Wyłączone" && G[23] == "Lampa 7: Wyłączone\x1e" "Lampa 18: Wyłączone\x1e" "Lampa 5: offline");
+  sendValue(118, 1); pump(c); G = row(c, "-1"); say("grupa swiatel: wlaczone 1 z 3, tylko czesc", G[8] == "1" && G[18] == "1" && G[21] == "Włączone 1 z 3");
+  say("grupa: wlacz", c.command(-1, OP_A, 0).empty()); pump(c); say("polecenie idzie do grupy", lastAction == ACTION_TURN_ON && lastId == 1 && lastType == ACTION_SUBJECT_TYPE_CHANNEL_GROUP);
+  G = row(c, "-2"); say("grupa rolet: brak stanu jednej", G[19] == "Roleta" && G[10] == "40" && G[21] == "Zamknięte 40%" && G[23] == "Roleta: Zamknięte 40%\x1e" "Roleta: offline");
+  sendValue(900, 80); pump(c); G = row(c, "-2"); say("grupa rolet: srednia, kanal bez dostepu nie trafia na liste", G[10] == "60" && G[18] == "2" && G[21] == "Zamknięte średnio 60%" && row(c, "900")[1].empty());
+  sendValue(900, 100); pump(c); say("grupa rolet: zamknieta jedna", row(c, "-2")[21] == "Zamknięte 1 z 2");
+  c.command(-2, OP_SET, 30); pump(c); say("grupa rolet 30%", lastAction == ACTION_SHUT_PARTIALLY && lastId == 2 && lastType == ACTION_SUBJECT_TYPE_CHANNEL_GROUP && shade.Percentage == 30);
+  sendValue(901, 0, 1); pump(c); G = row(c, "-3"); say("grupa bram: wszystkie zamkniete", G[9] == "1" && G[21] == "Zamknięte" && G[6] == "1");
+  lastAction = 0; say("zamykanie zamknietych bram zatrzymane", !c.command(-3, OP_B, 0).empty()); pump(c); say("nic nie wyslano (3)", lastAction == 0);
+  c.command(-3, OP_A, 0); pump(c); say("otwieranie grupy: zwykly impuls, bez ponawiania przez serwer", lastAction == ACTION_OPEN_CLOSE && lastId == 3 && lastType == ACTION_SUBJECT_TYPE_CHANNEL_GROUP);
+  sendValue(901, 0, 0); pump(c); G = row(c, "-3"); say("grupa bram: otwarta 1 z 2", G[9] == "3" && G[21] == "Otwarte 1 z 2" && G[6] == "2");
+  int was = actions; c.command(-3, OP_A, 0); pump(c); say("otworz zamkniete: impuls tylko do zamknietej", actions == was + 1 && lastId == 100 && lastType == ACTION_SUBJECT_TYPE_CHANNEL && lastAction == ACTION_OPEN_CLOSE);
+  was = actions; say("brama bez osobnego dostepu: odmowa", !c.command(-3, OP_B, 0).empty()); pump(c); say("nic nie wyslano (4)", actions == was);
+  sendValue(901, 0); pump(c); G = row(c, "-3"); was = actions; say("brama bez czujnika: zwykly impuls, bez zgadywania", G[9] == "0" && !c.command(-3, OP_A, 0).empty() && c.command(-3, OP_HOLD, 0).empty()); pump(c); say("impuls do calej grupy", actions == was + 1 && lastId == 3);
+  say("nieznanej grupy i termometrow nie da sie sterowac", !c.command(-77, OP_A, 0).empty() && !c.command(-5, OP_A, 0).empty());
 
   uint32_t before = c.proto.changeCounter();
   TSC_SuplaChannelValue_B v; memset(&v, 0, sizeof(v)); v.Id = 100; v.online = 1; v.value.sub_value_type = SUBV_TYPE_SENSOR;

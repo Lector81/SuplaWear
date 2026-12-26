@@ -20,5 +20,12 @@ fun demoData(): Snapshot {
             c(10, 3, Kind.SWITCH, 10, 0, "Pompa", "Pompa", "Offline", online = false),
             c(11, 2, Kind.SWITCH, 10, 4, "Pralka", "Gniazdko", "Włączone", on = true, usage = "125,4 kWh", details = listOf("Moc 850 W", "231 V, 3,68 A")),
         ),
+        // Grupy: mode 1 = wlaczona czesc, 2 = rozne poziomy
+        listOf(
+            c(-1, 2, Kind.SWITCH, 9, 4, "Światła parter", "Światło", "Włączone 3 z 5", on = true, mode = 1, details = listOf("Salon: Włączone", "Kuchnia: Wyłączone", "Korytarz: Włączone", "Jadalnia: Włączone", "Łazienka: Wyłączone")),
+            c(-2, 2, Kind.SHUTTER, 12, 3, "Rolety", "Roleta", "Zamknięte 1 z 3", level = 47, mode = 2, details = listOf("Taras: Zamknięte 40%", "Salon: Zamknięte", "Sypialnia: Otwarte")),
+            c(-3, 1, Kind.GATE, 2, 2, "Wszystkie bramy", "Brama wjazdowa", "Otwarte 1 z 2", gate = Gate.MIXED, details = listOf("Brama wjazdowa: Zamknięta", "Garaż: Otwarta")),
+            c(-4, 1, Kind.GATE, 0, 0, "Bramy bez czujnika", "Brama wjazdowa", "", details = listOf("Brama tylna", "Brama boczna")),
+        ),
     )
 }

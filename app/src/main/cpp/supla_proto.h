@@ -31,6 +31,13 @@ struct SuplaChannel {
   char caption[96];
 };
 
+// Grupa kanalow. W calej aplikacji ma ujemny numer (-id), zeby nie pomylic jej z kanalem.
+struct SuplaGroup {
+  int32_t id, location, func;
+  char caption[96];
+  std::vector<int32_t> members;     // moga tu byc kanaly, do ktorych zegarek nie ma osobnego dostepu (func = 0)
+};
+
 struct SuplaProtoIO {
   int (*read)(void *buf, int n, void *ctx);          // >0 = bajty, -1 = brak danych, 0 = polaczenie zamkniete
   int (*write)(const void *buf, int n, void *ctx);   // liczba zapisanych bajtow, <=0 = blad
@@ -53,6 +60,7 @@ class SuplaProto {
   bool iterate();
   void pingIfNeeded(uint32_t nowMs);
 
+  // W poleceniach numer ujemny oznacza grupe
   bool executeAction(int32_t channelId, int actionId);
   // token do SUPLA Cloud, taki sam jak dostaje aplikacja na telefonie; wynik w cloudToken()
   bool requestToken();
@@ -71,6 +79,10 @@ class SuplaProto {
   // serwer przyslal juz wszystkie kanaly i powiazania (starsze serwery powiazan nie maja)
   bool listComplete() const { return complete_ && (relDone_ || version_ < 21); }
   const std::vector<SuplaRelation> &relations() const { return rel_; }
+  // Grupy przychodza na koncu, po kanalach. Bez grup na koncie serwer nie przysyla nic, wiec groupsDone() zostaje false.
+  const std::vector<SuplaGroup> &groups() const { return grp_; }
+  bool groupsDone() const { return grpDone_; }
+  const SuplaGroup *findGroup(int32_t id) const;
   const SuplaMeter *meter(int32_t channelId) const;
   const SuplaChannel *channelAt(int i) const { return (i >= 0 && i < channelCount()) ? &ch_[i] : nullptr; }
   const SuplaChannel *find(int32_t id) const;
@@ -96,6 +108,8 @@ class SuplaProto {
   std::vector<SuplaLocation> loc_;
   std::vector<SuplaRelation> rel_;
   std::vector<SuplaMeter> meter_;
+  std::vector<SuplaGroup> grp_;
+  bool grpDone_ = false;
   bool complete_ = false, relDone_ = false;
   bool relNew_ = true;   // nastepna paczka powiazan zaczyna pelna liste od nowa
   char token_[257] = "";
@@ -105,6 +119,7 @@ class SuplaProto {
   bool sendAction(int32_t channelId, int actionId, const void *param, int size);
 
   template <typename Pack> void takePack(Pack &p);
+  template <typename Pack> void takeGroups(const Pack &p);
   void takeExtended(int32_t id, const void *ev);
   SuplaChannel *upsert(int32_t id);
   template <typename Loc> void takeLocation(const Loc &l);

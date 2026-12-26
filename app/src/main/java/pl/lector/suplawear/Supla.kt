@@ -127,6 +127,8 @@ class Supla(private val store: Store) {
             var lastRx = began
             var registeredAt = 0L
             var shown = -1L
+            var listAt = 0L                 // kiedy nadeszla lista kanalow; grupy przychodza zaraz po niej
+            var kept = false
             var action = n.actionSeq
             var closed = false
             while (running) {
@@ -154,9 +156,12 @@ class Supla(private val store: Store) {
                     SuplaNative.VERSION_ERROR -> return (if (++versionTries > 2) "Nieobsługiwana wersja serwera" else "") to 0L          // starszy serwer: od razu ponownie, z jego wersja protokolu
                     SuplaNative.REGISTERED -> {
                         if (registeredAt == 0L) registeredAt = now
-                        if ((n.listComplete || now - registeredAt > 6000) && n.changes != shown) {
+                        if ((n.listComplete || now - registeredAt > 6000) && (n.changes != shown || kept && now - listAt > 5000)) {
                             shown = n.changes
-                            val t = n.snapshot()
+                            if (listAt == 0L) listAt = now
+                            val fresh = n.snapshot()
+                            val t = if (now - listAt > 5000) fresh else keepGroups(fresh, store.cache)
+                            kept = t.length != fresh.length
                             store.cache = t
                             store.cacheTime = System.currentTimeMillis()
                             data.value = parseSnapshot(t)

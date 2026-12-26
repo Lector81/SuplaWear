@@ -81,6 +81,7 @@ fun App(supla: Supla, demo: String?, open: MutableStateFlow<Int?>) {
         SwipeDismissableNavHost(nav, startDestination = "list") {
             composable("list") { ListScreen(supla, nav) }
             composable("channel/{id}") { e -> ChannelScreen(supla, e.arguments?.getString("id")?.toIntOrNull() ?: 0) }
+            composable("groups") { GroupsScreen(supla, nav) }
             composable("settings") { SettingsScreen(supla, nav) }
             composable("connection") { ConnectionScreen(supla) }
             composable("tile") { TileScreen(supla) { nav.navigate("tile/$it") } }
@@ -139,6 +140,8 @@ private fun ListScreen(supla: Supla, nav: NavHostController) {
             Link.ERROR -> item { Note(status.text, Orange) }
             Link.OK -> if (secs.isEmpty()) item { Note("Brak kanałów. Nadaj uprawnienia do lokalizacji w SUPLA Cloud.") }
         }
+        if (status.link != Link.NO_CONFIG && data.groups.isNotEmpty())
+            item(key = "groups") { Item("Grupy", groupSections(data, store.order("loc")).flatMap { it.channels }.joinToString { it.name }) { nav.navigate("groups") } }
         if (status.link != Link.NO_CONFIG) for (s in secs) {
             val key = s.location.id.toString()
             val closed = key in collapsed
@@ -169,16 +172,35 @@ private fun ChannelRow(c: Channel, live: Boolean, onClick: () -> Unit) = Chip(
     secondaryLabel = c.summary.takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (live) c.tint() else Grey) } },
 )
 
-// ---------------- Strona kanalu ----------------
+// ---------------- Grupy ----------------
+@Composable
+private fun GroupsScreen(supla: Supla, nav: NavHostController) {
+    val data by supla.data.collectAsStateWithLifecycle()
+    val status by supla.status.collectAsStateWithLifecycle()
+    val secs = remember(data) { groupSections(data, supla.settings.order("loc")) }
+    Page {
+        item { Title("Grupy") }
+        if (secs.isEmpty()) item { Note("Brak grup. Utworzysz je w SUPLA Cloud.") }
+        for (s in secs) {
+            if (secs.size > 1) item(key = "l${s.location.id}") { SectionName(s.location.name) }
+            items(s.channels, key = { "g${it.id}" }) { g -> ChannelRow(g, status.link == Link.OK) { nav.navigate("channel/${g.id}") } }
+        }
+    }
+}
+
+@Composable private fun SectionName(t: String) =
+    Text(t, Modifier.fillMaxWidth().padding(vertical = 6.dp), textAlign = TextAlign.Center, color = Green, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+// ---------------- Strona kanalu albo grupy ----------------
 @Composable
 private fun ChannelScreen(supla: Supla, id: Int) {
     val data by supla.data.collectAsStateWithLifecycle()
     val status by supla.status.collectAsStateWithLifecycle()
-    val c = data.channels.firstOrNull { it.id == id }
+    val c = data.find(id)
     val can = c != null && c.online && status.link == Link.OK
     val readonly = c == null || c.kind == Kind.READONLY
     Page(rememberScalingLazyListState(initialCenterItemIndex = 0), top = !readonly) {
-        if (c == null) { item { Note("Tego kanału nie ma już na liście.") }; return@Page }
+        if (c == null) { item { Note(if (id < 0) "Tej grupy nie ma już na liście." else "Tego kanału nie ma już na liście.") }; return@Page }
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(c.name, Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = if (readonly) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -194,16 +216,18 @@ private fun ChannelScreen(supla: Supla, id: Int) {
         fun send(op: Int, v: Int = 0) = supla.send(c.id, op, v)
         when (c.kind) {
             // Nazwa przycisku mowi, co sie stanie, a rdzen sprawdza stan jeszcze raz tuz przed wyslaniem
-            Kind.GATE -> item {
-                when (c.gate) {
-                    Gate.CLOSED -> HoldButton("Otwórz", can) { send(Op.A) }
-                    Gate.OPEN -> HoldButton("Zamknij", can) { send(Op.B) }
-                    else -> HoldButton("Otwórz / zamknij", can) { send(Op.HOLD) }
+            Kind.GATE -> when (c.gate) {
+                Gate.CLOSED -> item { HoldButton("Otwórz", can) { send(Op.A) } }
+                Gate.OPEN -> item { HoldButton("Zamknij", can) { send(Op.B) } }
+                Gate.MIXED -> { item { HoldButton("Zamknij otwarte", can) { send(Op.B) } }; item { HoldButton("Otwórz zamknięte", can) { send(Op.A) } } }
+                else -> {
+                    item { HoldButton("Otwórz / zamknij", can) { send(Op.HOLD) } }
+                    if (c.group && can) item { Note("Polecenie dostanie każda brama z grupy, bez względu na jej stan.") }
                 }
             }
             Kind.LOCK -> item { HoldButton("Otwórz", can) { send(Op.A) } }
-            Kind.SWITCH -> item { Choice(can, listOf(Triple("Włącz", c.on) { send(Op.A) }, Triple("Wyłącz", !c.on) { send(Op.B) })) }
-            Kind.VALVE -> item { Choice(can, listOf(Triple("Otwórz", c.on) { send(Op.A) }, Triple("Zamknij", !c.on) { send(Op.B) })) }
+            Kind.SWITCH -> item { Choice(can, listOf(Triple("Włącz", c.on && !c.partly) { send(Op.A) }, Triple("Wyłącz", !c.on) { send(Op.B) })) }
+            Kind.VALVE -> item { Choice(can, listOf(Triple("Otwórz", c.on && !c.partly) { send(Op.A) }, Triple("Zamknij", !c.on) { send(Op.B) })) }
             Kind.SHUTTER -> item { Choice(can, listOf(Triple("Otwórz", false) { send(Op.A) }, Triple("Stop", false) { send(Op.STOP) }, Triple("Zamknij", false) { send(Op.B) })) }
             Kind.HVAC -> {
                 if (c.set10 != null) item { Setpoint(c, can) { send(Op.TEMP, it) } }
@@ -213,7 +237,8 @@ private fun ChannelScreen(supla: Supla, id: Int) {
         if (c.slider) item { Level(c, can) { send(Op.SET, it) } }
         // Kanaly przypisane do tego: licznik przekaznika, dodatkowy termometr i pompa termostatu
         if (c.online && c.usage.isNotEmpty()) item { Text(c.usage, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = StateColors[5]) }
-        if (c.online && c.details.isNotEmpty()) item {
+        if (c.group) { item { SectionName("W grupie") }; items(c.details) { d -> Text(d, Modifier.fillMaxWidth().padding(horizontal = 14.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Grey) } }
+        else if (c.online && c.details.isNotEmpty()) item {
             Text(c.details.joinToString("\n"), Modifier.fillMaxWidth().padding(horizontal = 14.dp), textAlign = TextAlign.Center, fontSize = 13.sp, color = Grey)
         }
     }
@@ -267,7 +292,7 @@ private fun Level(c: Channel, enabled: Boolean, send: (Int) -> Unit) {
     LaunchedEffect(c.level) { if (c.level == want) want = null }
     val v = want ?: c.level.coerceAtLeast(0)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text((if (c.kind == Kind.SHUTTER) "Zamknięcie: " else "Jasność: ") + if (want == null && c.level < 0) "nieznane" else "$v%", fontSize = 13.sp, color = if (want != null) StateColors[5] else Grey)
+        Text((if (c.kind == Kind.SHUTTER) "Zamknięcie: " else "Jasność: ") + if (want == null && c.level < 0) "nieznane" else if (want == null && c.uneven) "średnio $v%" else "$v%", fontSize = 13.sp, color = if (want != null) StateColors[5] else Grey)
         InlineSlider(
             value = (v + 5) / 10 * 10, onValueChange = { want = it }, valueProgression = 0..100 step 10, enabled = enabled, segmented = false,
             decreaseIcon = { Icon(InlineSliderDefaults.Decrease, "Mniej") }, increaseIcon = { Icon(InlineSliderDefaults.Increase, "Więcej") },
@@ -307,7 +332,7 @@ private fun SettingsScreen(supla: Supla, nav: NavHostController) {
         item { Title("Ustawienia") }
         item { Item("Połączenie", when (status.link) { Link.OK -> "Połączono"; Link.CONNECTING -> "Łączenie..."; Link.NO_CONFIG -> "Nieustawione"; Link.ERROR -> "Błąd" }) { nav.navigate("connection") } }
         item { Item("Kolejność", "Lokalizacje i kanały") { nav.navigate("order") } }
-        item { Item("Kafelek", "Wybór kanałów") { nav.navigate("tile") } }
+        item { Item("Kafelek", if (supla.data.value.groups.isEmpty()) "Wybór kanałów" else "Kanały i grupy") { nav.navigate("tile") } }
         item { Item("Aktualizacje", (update as? Updater.State.Available)?.let { "Nowa wersja ${it.r.version}" } ?: "Masz ${BuildConfig.VERSION_NAME}") { nav.navigate("update") } }
         item { Note("Suplik ${BuildConfig.VERSION_NAME} by Lector") }
     }
@@ -438,11 +463,11 @@ private fun TileScreen(supla: Supla, pick: (Int) -> Unit) {
     val store = supla.settings
     val data by supla.data.collectAsStateWithLifecycle()
     var saved by remember { mutableStateOf(store.tile) }
-    val slots = tileSlots(sections(data, store.order("loc")) { store.order("ch$it") }, saved)
+    val slots = tileSlots(sections(data, store.order("loc")) { store.order("ch$it") }, saved, data.groups)
     Page {
         item { Title("Kafelek") }
         if (data.channels.isEmpty()) { item { Note("Najpierw otwórz aplikację i poczekaj na listę kanałów.") }; return@Page }
-        item { Note(if (saved.isEmpty()) "Teraz: pierwsze kanały z listy. Dotknij, żeby zmienić." else "Dotknij miejsca, żeby zmienić kanał.") }
+        item { Note(if (saved.isEmpty()) "Teraz: pierwsze kanały z listy. Dotknij, żeby zmienić." else "Dotknij miejsca, żeby zmienić kanał lub grupę.") }
         itemsIndexed(slots) { i, c -> Item(c?.name ?: "Puste", "miejsce ${i + 1}") { pick(i) } }
         if (saved.isNotEmpty()) item { Item("Wybór automatyczny", "pierwsze kanały z listy") { store.tile = emptyList(); saved = emptyList() } }
         item { Note("Czujniki i termostaty pokazują ostatni odczyt. Odświeża się, gdy patrzysz na kafelek.") }
@@ -454,13 +479,14 @@ private fun TilePick(supla: Supla, slot: Int, done: () -> Unit) {
     val store = supla.settings
     val data by supla.data.collectAsStateWithLifecycle()
     val secs = remember(data) { sections(data, store.order("loc")) { store.order("ch$it") } }
-    val now = tileSlots(secs, store.tile).map { it?.id ?: 0 }
+    val now = tileSlots(secs, store.tile, data.groups).map { it?.id ?: 0 }
     fun set(id: Int) { if (slot in now.indices) store.tile = tilePick(now, slot, id); done() }
     Page {
         item { Title("Miejsce ${slot + 1}") }
         item { Item("Puste") { set(0) } }
-        for (s in secs) {
-            item(key = "l${s.location.id}") { Text(s.location.name, Modifier.fillMaxWidth().padding(vertical = 6.dp), textAlign = TextAlign.Center, color = Green, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        val groups = groupSections(data, store.order("loc")).flatMap { it.channels }
+        for (s in secs + listOfNotNull(Section(Location(0, "Grupy"), groups).takeIf { groups.isNotEmpty() })) {
+            item(key = "l${s.location.id}") { SectionName(s.location.name) }
             items(s.channels, key = { "c${it.id}" }) { c ->
                 Chip(
                     onClick = { set(c.id) }, modifier = Modifier.fillMaxWidth(), colors = ChipDefaults.secondaryChipColors(backgroundColor = if (now.getOrNull(slot) == c.id) Color(0xFF17532A) else Card),
