@@ -1,0 +1,7 @@
+Broadcasting: Intent { act=com.google.android.wearable.app.DEBUG_SURFACE flg=0x400000 (has extras) }
+Broadcast completed: result=1, data="Index=[0]"
+Broadcasting: Intent { act=com.google.android.wearable.app.DEBUG_SYSUI flg=0x400000 (has extras) }
+Broadcast completed: result=1
+    topResumedActivity=ActivityRecord{7340ef6 u0 pl.lector.suplawear/.MainActivity} t38}
+      state=RESUMED stopped=false delayedResume=false finishing=false
+  Resumed activities in task display areas (from top to bottom):

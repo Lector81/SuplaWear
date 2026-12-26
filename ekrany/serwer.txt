@@ -1,0 +1,18 @@
+polaczenie
+koniec
+2026/12/26 15:07:56 socat[3648] W xioshutdown_openssl(): SSL_shutdown() -> -1
+polaczenie
+akcja 60 kanal 111
+koniec
+2026/12/26 15:08:10 socat[3673] W xioshutdown_openssl(): SSL_shutdown() -> -1
+polaczenie
+akcja 60 grupa 1
+koniec
+polaczenie
+koniec
+2026/12/26 15:08:49 socat[3753] W xioshutdown_openssl(): SSL_shutdown() -> -1
+polaczenie
+koniec
+polaczenie
+koniec
+2026/12/26 15:10:29 socat[3633] W exiting on signal 15

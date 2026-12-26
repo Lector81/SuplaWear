@@ -1,0 +1,22 @@
+
+SUPLIK - Supla na zegarku z Wear OS. Instalator
+  Zanim zaczniesz:
+  1. Zegarek i komputer muszą być w tej samej sieci Wi-Fi.
+  2. Na zegarku: Ustawienia > Informacje o zegarku > Oprogramowanie, dotknij kilka razy wersji oprogramowania.
+  3. Na zegarku: Ustawienia > Opcje programisty, włącz Debugowanie ADB i Debugowanie bezprzewodowe.
+  Gotowe? Naciśnij Enter: 
+
+Przygotowanie
+  Jeśli Windows zapyta o dostęp adb do sieci, zezwól na sieci prywatne.
+  Szukam zegarka, który był już sparowany...
+  Połączono: sdk_gwear_x86_64
+
+Instalowanie na zegarku
+  To może potrwać minutę lub dwie. Nie zamykaj tego okna.
+
+Gotowe! Suplik jest na zegarku.
+  1. W SUPLA Cloud na stronie Smartfony włącz dodawanie nowych smartfonów.
+  2. Na zegarku otwórz Suplik > Połączenie > E-mail konta. Pole Serwer zostaw puste.
+  3. W SUPLA Cloud przypisz zegarkowi identyfikator dostępu.
+  4. Wyłącz na zegarku Debugowanie bezprzewodowe, bo zużywa baterię.
+  Po nową wersję uruchom ten instalator ponownie.

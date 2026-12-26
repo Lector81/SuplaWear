@@ -1,0 +1,2 @@
+polaczenia przed: 5, po: 6, zakonczone: 6, godzina na zegarku: 15:10:19
+odswiezanie dziala

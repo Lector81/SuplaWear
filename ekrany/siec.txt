@@ -1,0 +1,4 @@
+siec przed polaczeniem: jest, prob oczekiwania: 0
+10.0.2.0/24 dev wlan0 proto kernel scope link src 10.0.2.16 
+czekanie na polaczenie: 1 s
+siec po: jest

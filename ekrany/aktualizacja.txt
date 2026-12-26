@@ -1,0 +1,19 @@
+przed: versionName=0.0.1
+OK dotkniete: Nowa wersja [0-9.]*
+OK dotkniete: Aktualizuj
+com.google.android.apps.wearable.settings/com.google.android.clockwork.settings.MainSettingsActivity
+OK dotkniete: Otwórz ustawienie
+text=""
+text="3:11"
+text="Display over other apps"
+text="Install unknown apps"
+text="Modify system settings"
+text="Settings"
+text=""
+text="CANCEL"
+text="Do you want to update this app?"
+text="Suplik"
+text="UPDATE"
+OK dotkniete: [Uu]pdate|UPDATE|[Ii]nstall|INSTALL
+po: versionName=0.5.0
+Aktualizacja dziala
