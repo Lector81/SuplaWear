@@ -11,12 +11,13 @@ na przykład Galaxy Watch4 i nowsze. Łączy się bezpośrednio z Twoim serwerem
 
 - **Wszystkie Twoje kanały** z uprawnień w SUPLA Cloud, pogrupowane według lokalizacji, w wybranej przez Ciebie kolejności.
 - **Sterowanie** bramami, furtkami, światłem, ściemniaczami, roletami, zaworami i termostatami.
+- **Grupy** z SUPLA Cloud: na przykład wszystkie światła albo rolety naraz.
 - **Podgląd** temperatury, zużycia energii i wody oraz stanu czujników.
 - **Bezpieczne bramy:** otwarcie wymaga przytrzymania przycisku, więc przypadkowe dotknięcie nic nie zrobi.
-- **Kafelek** z czterema wybranymi kanałami i odczytami, np. temperatury.
+- **Kafelek** z czterema wybranymi kanałami lub grupami i odczytami, np. temperatury.
 - **Aktualizacje z zegarka:** aplikacja sama powie, że jest nowa wersja, i zainstaluje ją po Twojej zgodzie, bez komputera.
 
-![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat, kafelek, własna kolejność i aktualizacja z zegarka](grafiki/ekrany.png)
+![Ekrany: lista według lokalizacji, brama, ściemniacz, roleta, termostat, kafelek, grupa świateł i aktualizacja z zegarka](grafiki/ekrany.png)
 
 > **Nowa nazwa:** do wersji 0.4.0 aplikacja nazywała się Supla Wear. Wystarczy ją zaktualizować, ustawienia zostaną.
 
@@ -56,7 +57,7 @@ Na Macu i Linuksie przejdź kroki 1 i 2, a potem [zainstaluj ręcznie](#instalac
 2. Na tarczy zegarka przesuń palcem w lewo do końca kafelków, wybierz dodawanie i znajdź **Suplik: kanały**.
 
 Na początku kafelek pokazuje cztery pierwsze kanały, którymi można sterować. Własne wybierzesz w aplikacji: **Ustawienia → Kafelek**.
-Są tam cztery miejsca, w każde wstawisz dowolny kanał, także termometr. Na części zegarków ten sam wybór może otwierać edycja po przytrzymaniu kafelka.
+Są tam cztery miejsca, w każde wstawisz dowolny kanał, także termometr, albo grupę. Na części zegarków ten sam wybór może otwierać edycja po przytrzymaniu kafelka.
 
 - Dotknięcie otwiera stronę kanału i niczego jeszcze nie włącza.
 - Termometry, czujniki i termostaty pokazują odczyt i jego godzinę. Gdy spojrzysz na kafelek, aplikacja łączy się na chwilę z SUPLA i go odświeża, najwyżej raz na minutę.
@@ -65,6 +66,8 @@ Są tam cztery miejsca, w każde wstawisz dowolny kanał, także termometr. Na c
 ## Używanie
 
 - **Bramy, furtki i drzwi** wymagają przytrzymania przycisku.
+- **Grupy** tworzysz w SUPLA Cloud. Na zegarku są pod przyciskiem **Grupy** na górze listy, a bez grup na koncie przycisku nie ma. Polecenie dostają wszystkie urządzenia z grupy.
+- **Grupy bram** z czujnikami mają osobne przyciski do zamknięcia otwartych i otwarcia zamkniętych. Bez czujników impuls dostaje każda brama z grupy.
 - **Kolejność** lokalizacji i kanałów: **Ustawienia → Kolejność**.
 - **Kanały przypisane do innych**, na przykład czujnik bramy albo licznik przekaźnika, widać przy kanale głównym.
 - **Połączenie** działa przy otwartej aplikacji i przez chwilę po spojrzeniu na kafelek z odczytami, żeby oszczędzać baterię.

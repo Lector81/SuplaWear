@@ -2,6 +2,13 @@
 
 Nowy numer `versionName` w `app/build.gradle.kts` razem z opisem tutaj tworzy nowe wydanie.
 
+## 0.6.0
+
+- **Grupy z SUPLA Cloud:** nowy przycisk **Grupy** na górze listy. Jednym dotknięciem włączysz wszystkie światła albo zasłonisz wszystkie rolety.
+- Przy grupie widać jej stan, na przykład „Włączone 3 z 5”, i listę urządzeń, które do niej należą.
+- Grupy bram wymagają przytrzymania. Gdy część jest otwarta, są dwa osobne przyciski: **Zamknij otwarte** i **Otwórz zamknięte**.
+- Grupę możesz też wstawić na kafelek: **Ustawienia → Kafelek**.
+
 ## 0.5.0
 
 - Wybór kanałów na kafelek: **Ustawienia → Kafelek**. Cztery miejsca, w każde dowolny kanał, także termometr lub inny czujnik.

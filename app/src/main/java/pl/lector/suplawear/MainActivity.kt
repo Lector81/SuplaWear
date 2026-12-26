@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         supla = Supla.get(this)
         // Ekrany przykladowe (test w emulatorze): adb shell am start -n pl.lector.suplawear/.MainActivity --es demo lista
         val demo = intent.getStringExtra("demo")
-        if (demo != null) { supla.demo = true; supla.data.value = demoData(); supla.status.value = Status(Link.OK); if (demo == "update") Updater.state.value = Updater.State.Available(Release("0.5.1", "• Przykładowy opis zmian")) }
+        if (demo != null) { supla.demo = true; supla.data.value = demoData(); supla.status.value = Status(Link.OK); if (demo == "update") Updater.state.value = Updater.State.Available(Release("0.6.1", "• Przykładowy opis zmian")) }
         // Tylko w emulatorze: polaczenie z serwerem testowym (tests/ekrany.sh)
         if (Build.HARDWARE == "ranchu") intent.getStringExtra("email")?.let { supla.settings.email = it; supla.settings.server = intent.getStringExtra("server") ?: ""; intent.getStringExtra("tile")?.let { t -> supla.settings.tile = t.split(',').map { it.toInt() } } }
         if (state == null) openChannel(intent)          // po odtworzeniu ekranu nie otwieraj kanalu drugi raz

@@ -11,8 +11,8 @@ android {
         applicationId = "pl.lector.suplawear"
         minSdk = 30                 // Wear OS 3: Galaxy Watch4 i nowsze
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.5.0"
+        versionCode = 12
+        versionName = "0.6.0"
         if (project.hasProperty("stara")) { versionCode = 1; versionName = "0.0.1" }     // do testu aktualizacji z GitHuba
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }   // zegarki Samsunga sa 32-bitowe, x86_64 = emulator
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
